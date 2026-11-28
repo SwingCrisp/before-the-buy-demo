@@ -1,0 +1,2200 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>발주 전에 — 소매·도매 매입 상담 도구</title>
+<meta name="description" content="발주 전에: 32품목 원장을 소매 상담에서 분류하고, 대표가 두 안 중 하나를 고르면 도매 발주와 산출물까지 같은 승인값으로 이어지는 컨설팅 시연 도구">
+<meta name="color-scheme" content="light">
+<style>
+:root{
+  /* ink & paper */
+  --ink:#15171b;
+  --ink-2:#31363f;
+  --muted:#5b6170;
+  --muted-2:#767c8a;
+  --paper:#f2efe8;
+  --sheet:#ffffff;
+  --line:#d9d4c8;
+  --line-2:#e8e4da;
+  --rule:#c9c3b4;
+
+  /* shell */
+  --shell:#16211c;
+  --shell-ink:#f4f1e9;
+  --shell-muted:#9aa79f;
+
+  /* accent & states */
+  --accent:#9c3d1c;
+  --accent-ink:#7d2f14;
+  --accent-tint:#f7ece5;
+  --ok:#14603f;
+  --ok-tint:#e8f2ec;
+  --info:#1d5480;
+  --info-tint:#e9f0f6;
+  --hold:#565c6b;
+  --hold-tint:#eceef1;
+  --warn:#7a5403;
+  --warn-tint:#f8efd9;
+  --lock:#4b3773;
+  --lock-tint:#efeaf7;
+
+  /* geometry */
+  --r:6px;
+  --r-sm:4px;
+  --shadow:0 1px 0 rgba(21,23,27,.04), 0 6px 18px -8px rgba(21,23,27,.18);
+  --maxw:1200px;
+}
+
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0;
+  background:var(--paper);
+  color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Malgun Gothic","Noto Sans KR",sans-serif;
+  font-size:14px;
+  line-height:1.55;
+  -webkit-font-smoothing:antialiased;
+  font-feature-settings:"tnum" 0;
+}
+h1,h2,h3,h4{margin:0;line-height:1.25;letter-spacing:-.015em;text-wrap:balance}
+p{margin:0}
+button{font:inherit;color:inherit;cursor:pointer}
+input,select{font:inherit;color:inherit}
+table{border-collapse:collapse}
+::selection{background:#e9d5c6;color:#4a1e0c}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:2px}
+hr{border:0;border-top:1px solid var(--line-2);margin:0}
+
+/* ---------- shell ---------- */
+.shell{background:var(--shell);color:var(--shell-ink);border-bottom:1px solid #0d1411}
+.shell-in{max-width:var(--maxw);margin:0 auto;padding:0 24px}
+.shell-top{display:flex;align-items:center;gap:20px;padding:14px 0 12px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:12px;min-width:0}
+.brand .mark{
+  width:26px;height:26px;border:1px solid #57655c;border-radius:var(--r-sm);
+  display:grid;place-items:center;font-size:11px;font-weight:800;letter-spacing:.02em;color:#cfd8d2;
+}
+.brand h1{font-size:16px;font-weight:800;letter-spacing:-.01em;white-space:nowrap}
+.brand .meta{font-size:11px;color:var(--shell-muted);font-weight:600;letter-spacing:.01em}
+.demo{display:flex;gap:6px;margin-left:auto;flex-wrap:wrap}
+.demo button{
+  background:transparent;border:1px solid #48554d;color:#d7ded9;border-radius:var(--r-sm);
+  padding:6px 10px;font-size:11.5px;font-weight:700;line-height:1.25;text-align:left;
+  transition:background .12s ease,border-color .12s ease;
+}
+.demo button:hover{background:#22302a;border-color:#6b7c71}
+.demo button.active{background:#2a3c34;border-color:#c98a63}
+.demo button b{display:block;font-size:11px;font-weight:800;color:#f4f1e9}
+.demo button span{display:block;font-size:11px;font-weight:600;color:var(--shell-muted)}
+
+/* tabs as a step rail + running ledger (signature move) */
+nav.steps{background:var(--sheet);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:30;box-shadow:0 1px 0 rgba(21,23,27,.03)}
+nav.steps .steps-in{max-width:var(--maxw);margin:0 auto;padding:0 24px;display:flex;align-items:stretch;gap:8px}
+#tabs{display:flex;align-items:stretch;overflow-x:auto;scrollbar-width:none;min-width:0}
+#tabs::-webkit-scrollbar{display:none}
+.rail-mini{margin-left:auto;display:flex;align-items:center;gap:0;font-variant-numeric:tabular-nums;white-space:nowrap}
+.rail-mini span{padding:0 12px;border-left:1px solid var(--line-2);font-size:11px;font-weight:700;color:var(--muted)}
+.rail-mini span:first-child{border-left:0}
+.rail-mini b{font-size:12px;font-weight:800;color:var(--ink);margin-left:5px}
+.rail-mini .live b{color:var(--accent-ink)}
+@media (max-width:1040px){.rail-mini{display:none}}
+nav.steps button{
+  border:0;background:transparent;padding:13px 16px 12px;border-bottom:2px solid transparent;
+  display:flex;align-items:baseline;gap:8px;color:var(--muted);font-weight:700;font-size:13px;white-space:nowrap;
+}
+nav.steps button i{font-style:normal;font-size:11px;font-weight:800;color:var(--muted-2);font-variant-numeric:tabular-nums}
+nav.steps button:hover{color:var(--ink);background:#fbfaf6}
+nav.steps button[aria-current="true"]{color:var(--accent-ink);border-bottom-color:var(--accent)}
+nav.steps button[aria-current="true"] i{color:var(--accent)}
+
+/* ---------- layout ---------- */
+main{max-width:var(--maxw);margin:0 auto;padding:28px 24px 96px}
+.screen{display:none}
+.screen.active{display:block}
+.page-head{display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:6px}
+.page-head h2{font-size:22px;font-weight:800;letter-spacing:-.02em}
+.page-head .stamp{
+  font-size:11px;font-weight:700;color:var(--accent-ink);background:var(--accent-tint);
+  border:1px solid #e7d2c6;border-radius:var(--r-sm);padding:3px 8px;white-space:nowrap;
+}
+.lede{color:var(--ink-2);max-width:70ch;font-size:13.5px;margin-top:6px}
+.block{margin-top:26px}
+.block-head{display:flex;align-items:baseline;gap:10px;margin-bottom:10px;padding-bottom:7px;border-bottom:1px solid var(--line)}
+.block-head h3{font-size:13px;font-weight:800;letter-spacing:.01em}
+.block-head .note{font-size:11.5px;color:var(--muted);font-weight:600}
+.grid{display:grid;gap:16px}
+.g2{grid-template-columns:repeat(auto-fit,minmax(330px,1fr))}
+.g3{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+
+/* panel: one hairline box, no nested cards */
+.panel{background:var(--sheet);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow)}
+.panel>.ph{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 16px;border-bottom:1px solid var(--line-2)}
+.panel>.ph h3{font-size:12.5px;font-weight:800;letter-spacing:.01em}
+.panel>.ph .k{font-size:11px;font-weight:700;color:var(--muted)}
+.panel>.pb{padding:16px}
+.panel>.pb.tight{padding:0}
+
+/* key/value list, ledger style */
+.kv{display:grid;grid-template-columns:auto 1fr;gap:0 14px;font-size:13px}
+.kv>span,.kv>dt{color:var(--muted);font-weight:600;padding:6px 0;border-bottom:1px dashed var(--line-2)}
+.kv>b,.kv>dd{margin:0;text-align:right;font-weight:800;padding:6px 0;border-bottom:1px dashed var(--line-2);font-variant-numeric:tabular-nums}
+.kv>span:nth-last-child(2),.kv>b:last-child,.kv>dd:last-child{border-bottom:0}
+
+/* figures */
+.figure{font-variant-numeric:tabular-nums;font-weight:800;letter-spacing:-.02em;line-height:1.1}
+.f-lg{font-size:26px}
+.f-xl{font-size:32px}
+.f-sm{font-size:16px}
+.unit{font-size:11.5px;font-weight:700;color:var(--muted);margin-left:3px;letter-spacing:0}
+.tiny{font-size:11px;color:var(--muted);font-weight:600}
+.micro{font-size:11px;letter-spacing:.04em;color:var(--muted);font-weight:800}
+.mono{font-family:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;font-variant-numeric:tabular-nums}
+
+/* ---------- chips ---------- */
+.chip{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:800;padding:2px 7px;border-radius:var(--r-sm);border:1px solid transparent;white-space:nowrap;letter-spacing:.01em}
+.c-reorder{background:var(--ok-tint);color:var(--ok);border-color:#c7ddcf}
+.c-trial{background:var(--info-tint);color:var(--info);border-color:#c9dbe9}
+.c-hold{background:var(--hold-tint);color:var(--hold);border-color:#d8dbe2}
+.c-check{background:var(--warn-tint);color:var(--warn);border-color:#e6d4a2}
+.c-cond{background:var(--warn-tint);color:var(--warn);border-color:#dcbf7a;border-style:dashed}
+.c-lock{background:var(--lock-tint);color:var(--lock);border-color:#d8cdec}
+.c-plain{background:#f1f2f4;color:var(--muted);border-color:#e0e2e7}
+
+/* ---------- tables ---------- */
+.tbl{width:100%;font-size:12.5px;font-variant-numeric:tabular-nums}
+.tbl th,.tbl td{text-align:left;padding:8px 12px;border-bottom:1px solid var(--line-2);vertical-align:top}
+.tbl thead th{
+  font-size:11px;font-weight:800;color:var(--ink-2);background:#faf8f3;letter-spacing:.02em;
+  border-bottom:1px solid var(--line);position:sticky;top:0;z-index:1;white-space:nowrap;
+}
+.tbl tfoot th,.tbl tfoot td{background:#faf8f3;border-top:1px solid var(--line);border-bottom:0;font-weight:800}
+.tbl .num{text-align:right;white-space:nowrap}
+.tbl tbody tr:hover{background:#fcfbf7}
+.tbl .id{font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:var(--ink-2);white-space:nowrap}
+.tbl .nm{font-weight:700}
+.tbl .sub{font-size:11px;color:var(--muted);font-weight:600}
+.tbl-wrap{max-height:none;overflow:auto}
+.tbl-scroll{max-height:620px;overflow:auto;overscroll-behavior:contain}
+
+/* filters */
+.filters{display:flex;gap:6px;flex-wrap:wrap;margin:14px 0}
+.filters button{
+  background:var(--sheet);border:1px solid var(--line);border-radius:var(--r-sm);
+  padding:6px 11px;font-size:12px;font-weight:700;color:var(--ink-2);
+  font-variant-numeric:tabular-nums;
+}
+.filters button:hover{border-color:var(--rule)}
+.filters button[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#fff}
+
+/* ---------- forms ---------- */
+.field{display:block;margin-bottom:14px}
+.field>label{display:flex;align-items:baseline;justify-content:space-between;gap:8px;font-size:12px;font-weight:800;color:var(--ink-2);margin-bottom:6px}
+.field .hint{font-size:11px;font-weight:600;color:var(--muted)}
+input[type="number"]{
+  width:100%;border:1px solid var(--rule);border-radius:var(--r-sm);background:#fff;
+  padding:9px 11px;font-weight:800;font-variant-numeric:tabular-nums;font-size:14px;
+}
+input[type="number"]:focus{border-color:var(--accent);outline:2px solid #e6cdbf;outline-offset:0}
+input[type="range"]{width:100%;accent-color:var(--accent);margin:2px 0}
+.btn{
+  border:1px solid var(--ink);background:var(--ink);color:#fff;border-radius:var(--r-sm);
+  padding:10px 16px;font-size:13px;font-weight:800;transition:opacity .12s ease;
+}
+.btn:hover{opacity:.88}
+.btn.ghost{background:var(--sheet);color:var(--ink-2);border-color:var(--rule)}
+.btn.ghost:hover{border-color:var(--ink);color:var(--ink);opacity:1}
+.btn.accent{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+
+/* notices — tint + label, never a side bar */
+.notice{border:1px solid;border-radius:var(--r-sm);padding:11px 13px;font-size:12.5px;font-weight:600;margin-top:12px;display:grid;gap:3px}
+.notice b{font-weight:800}
+.notice .lab{font-size:11px;letter-spacing:.05em;font-weight:800;opacity:.85}
+.n-warn{background:var(--warn-tint);border-color:#e2cd97;color:#5f4202}
+.n-ok{background:var(--ok-tint);border-color:#bfd9c9;color:#0f4b31}
+.n-info{background:var(--info-tint);border-color:#c2d6e6;color:#184468}
+.n-rule{background:#faf8f3;border-color:var(--line);color:var(--ink-2)}
+.n-rule ol{margin:6px 0 0;padding-left:18px;font-weight:600}
+.n-rule li{margin:2px 0}
+
+/* comparison matrix */
+.matrix{width:100%;font-size:13px;font-variant-numeric:tabular-nums}
+.matrix th,.matrix td{padding:9px 14px;border-bottom:1px solid var(--line-2);text-align:right}
+.matrix th:first-child,.matrix td:first-child{text-align:left;color:var(--muted);font-weight:700;width:34%}
+.matrix thead th{font-size:11.5px;font-weight:800;color:var(--ink);background:#faf8f3;border-bottom:1px solid var(--line);text-align:right}
+.matrix thead th:first-child{color:var(--muted)}
+.matrix .win{background:#fdfaf4}
+.matrix .qty{font-size:20px;font-weight:800;letter-spacing:-.02em}
+.matrix tbody tr:last-child td{border-bottom:0}
+.pick{display:flex;align-items:center;justify-content:flex-end;gap:6px;font-size:11.5px;font-weight:700;color:var(--muted)}
+.pick input{accent-color:var(--accent)}
+
+/* reasoning / model cards */
+.axes{display:grid;gap:0}
+.axis{display:grid;grid-template-columns:1fr 84px;gap:10px;padding:10px 0;border-bottom:1px dashed var(--line-2)}
+.axis:last-child{border-bottom:0}
+.axis .an{font-weight:800;font-size:12.5px}
+.axis .ab{font-size:11.5px;color:var(--muted);font-weight:600;margin-top:2px}
+.axis .as{text-align:right}
+.meter{height:5px;background:var(--line-2);border-radius:2px;overflow:hidden;margin-top:6px}
+.meter>i{display:block;height:100%;background:var(--accent)}
+.model{border-top:1px solid var(--line-2);padding:13px 0}
+.model:first-child{border-top:0;padding-top:0}
+.model .mh{display:flex;align-items:center;gap:8px;margin-bottom:5px}
+.model .mn{font-weight:800;font-size:12.5px}
+.model .mv{font-size:12.5px;font-weight:700;color:var(--ink-2)}
+.model ul{margin:6px 0 0;padding-left:16px;font-size:11.5px;color:var(--ink-2);font-weight:600}
+.model li{margin:2px 0}
+
+/* steps (genspark) */
+.flow{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:0;border:1px solid var(--line);border-radius:var(--r);overflow:hidden;background:var(--sheet)}
+.flow>div{padding:14px 16px;border-right:1px solid var(--line-2)}
+.flow>div:last-child{border-right:0}
+.flow .n{font-size:11px;font-weight:800;color:var(--accent);letter-spacing:.06em}
+.flow h4{font-size:12.5px;font-weight:800;margin:3px 0 4px}
+.flow p{font-size:11.5px;color:var(--muted);font-weight:600}
+
+/* code blocks */
+pre.code{
+  margin:0;background:#1a1d22;color:#e6e8ec;border-radius:var(--r-sm);padding:13px 14px;
+  font-size:11.5px;line-height:1.65;overflow:auto;max-height:250px;
+  font-family:ui-monospace,Menlo,Consolas,monospace;
+}
+pre.code::selection{background:#3d4a58}
+
+/* documents (⑤) */
+.doc{background:var(--sheet);border:1px solid var(--line);border-radius:var(--r);padding:26px 30px;margin-bottom:16px;box-shadow:var(--shadow)}
+.doc>header{display:flex;justify-content:space-between;align-items:flex-start;gap:20px;padding-bottom:12px;border-bottom:1.5px solid var(--ink);margin-bottom:16px}
+.doc h3{font-size:15px;font-weight:800;letter-spacing:-.01em}
+.doc .docno{font-size:11px;color:var(--muted);font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right;line-height:1.5}
+.doc .dbody{font-size:12.5px}
+.doc .sign{display:flex;justify-content:space-between;gap:20px;font-size:11.5px;color:var(--muted);margin-top:18px;padding-top:10px;border-top:1px solid var(--line-2);font-weight:600}
+.blank{display:inline-block;min-width:52px;background:#faf8f3;border:1px dashed var(--rule);border-radius:2px;color:var(--muted);padding:1px 8px;font-size:11.5px;text-align:center}
+.proposal{background:#faf8f3;border:1px solid var(--line);border-radius:var(--r-sm);padding:15px 17px;font-size:12.5px;font-weight:600;color:var(--ink-2)}
+
+/* empty state */
+.empty{padding:28px 16px;text-align:center;color:var(--muted);font-size:12.5px;font-weight:600}
+
+/* step pager */
+.pager{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:28px;padding-top:16px;border-top:1px solid var(--line-2)}
+.pager .spacer{flex:1}
+.sav{color:var(--ok);font-weight:800}
+
+/* top how-to / decision guide */
+.howto{
+  background:var(--sheet);border:1px solid var(--line);border-radius:var(--r);
+  margin-bottom:20px;box-shadow:var(--shadow);overflow:hidden;
+}
+.howto>summary{
+  list-style:none;cursor:pointer;padding:11px 16px;display:flex;align-items:center;
+  justify-content:space-between;gap:12px;background:#faf8f3;font-size:12.5px;font-weight:800;color:var(--ink);
+}
+.howto>summary::-webkit-details-marker{display:none}
+.howto>summary .h-tag{font-size:11px;font-weight:700;color:var(--accent-ink);background:var(--accent-tint);border:1px solid #e7d2c6;border-radius:var(--r-sm);padding:2px 7px;margin-right:8px}
+.howto>summary .h-toggle{font-size:11px;font-weight:700;color:var(--muted)}
+.howto[open]>summary{border-bottom:1px solid var(--line-2)}
+.howto-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:0}
+.howto-col{padding:14px 18px;border-right:1px solid var(--line-2)}
+.howto-col:last-child{border-right:0}
+.howto-col .h-sub{font-size:12px;font-weight:800;color:var(--accent-ink);margin-bottom:8px}
+.howto-col ul{margin:0;padding-left:16px;font-size:12.5px;color:var(--ink-2);line-height:1.6}
+.howto-col li{margin-bottom:4px}
+.howto-col li:last-child{margin-bottom:0}
+@media (max-width:760px){.howto-col{border-right:0;border-bottom:1px solid var(--line-2)}.howto-col:last-child{border-bottom:0}}
+
+/* plain-language story guide */
+.guide{
+  background:var(--sheet);border:1px solid var(--line);border-radius:var(--r);
+  padding:20px 22px;margin-top:16px;box-shadow:var(--shadow);
+}
+.guide .g-title{font-size:15px;font-weight:800;color:var(--ink);margin-bottom:6px}
+.guide .g-body{font-size:13.5px;color:var(--ink-2);line-height:1.65;max-width:74ch}
+.guide .g-steps{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;
+  margin-top:14px;padding-top:14px;border-top:1px solid var(--line-2);
+}
+.guide .g-step{background:#faf8f3;border:1px solid var(--line-2);border-radius:var(--r-sm);padding:10px 12px}
+.guide .g-step b{display:block;font-size:12px;color:var(--accent-ink);margin-bottom:2px}
+.guide .g-step span{font-size:12px;color:var(--ink-2);font-weight:600}
+.guide .g-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+
+.dilemma{
+  background:var(--accent-tint);border:1px solid #e7d2c6;border-radius:var(--r);
+  padding:15px 18px;margin-top:14px;
+}
+.dilemma b{color:var(--accent-ink)}
+.dilemma p{font-size:13.5px;color:var(--ink);line-height:1.6}
+
+.flow button{
+  appearance:none;border:0;border-right:1px solid var(--line-2);background:var(--sheet);
+  padding:14px 16px;text-align:left;transition:background .12s ease;
+}
+.flow button:last-child{border-right:0}
+.flow button:hover{background:#faf8f3}
+.flow button[aria-pressed="true"]{background:#f5efe6;box-shadow:inset 0 -2px 0 var(--accent)}
+
+footer.pg{border-top:1px solid var(--line);margin-top:40px;padding-top:14px;display:flex;gap:18px;flex-wrap:wrap;font-size:11px;color:var(--muted);font-weight:600}
+.skip{position:absolute;left:-9999px}
+.skip:focus{left:12px;top:12px;z-index:60;background:#fff;padding:8px 12px;border-radius:4px;border:1px solid var(--ink)}
+
+/* ---------- print ---------- */
+@media print{
+  .shell,nav.steps,.demo,.no-print,.pager,footer.pg,.skip{display:none !important}
+  body{background:#fff;font-size:10.5pt;color:#000}
+  main{padding:0;max-width:none}
+  .screen{display:none !important}
+  .screen.active{display:block !important}
+  .doc{box-shadow:none;border:1px solid #999;margin-bottom:12px;break-inside:avoid;page-break-inside:avoid;padding:18px 20px}
+  .doc>header{border-bottom-color:#000}
+  .tbl th{position:static}
+  .panel{box-shadow:none}
+  @page{margin:14mm 14mm 16mm}
+}
+
+@media (prefers-reduced-motion:reduce){
+  *{animation:none !important;transition:none !important}
+}
+@media (max-width:760px){
+  main{padding:20px 16px 80px}
+  .shell-in,nav.steps .steps-in{padding:0 16px}
+  .demo{margin-left:0;width:100%;flex-wrap:nowrap;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+  .demo::-webkit-scrollbar{display:none}
+  .demo button{flex:0 0 auto}
+  .doc{padding:18px 16px}
+  .matrix th,.matrix td{padding:8px 10px}
+  .tbl th,.tbl td{padding:7px 9px}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+
+<header class="shell">
+  <div class="shell-in">
+    <div class="shell-top">
+      <div class="brand">
+        <span class="mark" aria-hidden="true">발주</span>
+        <h1>발주 전에</h1>
+        <span class="meta">소매·도매 매입 상담 도구 · v1.0 · 가상 자료</span>
+      </div>
+      <div class="demo" role="group" aria-label="시연 재현">
+        <button data-demo="1"><b>시연 1 · 예산 우선 (6개)</b><span>예산 1만원 → 도매 24개 · 잔여 6</span></button>
+        <button data-demo="2"><b>시연 2 · 예산 증액 (12개)</b><span>예산 1.2만원 → 도매 30개 · 잔여 0</span></button>
+        <button data-demo="3"><b>시연 3 · D 매장 영업</b><span>6개 복원 후 D 확정 → 30개</span></button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<nav class="steps" aria-label="상담 단계">
+  <div class="steps-in">
+    <div id="tabs" role="tablist" aria-label="상담 단계"></div>
+    <div class="rail-mini" id="rail-mini" role="status" aria-live="polite" aria-atomic="true"></div>
+  </div>
+</nav>
+
+<main id="main">
+  <details class="howto no-print" open>
+    <summary>
+      <span><span class="h-tag">안내</span>사용하는 법 · 보고 판단하는 법</span>
+      <span class="h-toggle">접기 / 펼치기</span>
+    </summary>
+    <div class="howto-grid">
+      <div class="howto-col">
+        <div class="h-sub">사용하는 법</div>
+        <ul>
+          <li><b>순서대로 보기</b>: 위 <code>0 → 5</code> 탭을 차례로 넘기거나 각 화면 맨 아래 <b>다음 단계 →</b> 버튼을 누르세요.</li>
+          <li><b>직접 조작하기</b>: <b>③ 대표 선택</b>에서 예산 슬라이더를 움직이고 수량을 승인하면, <b>④ 도매</b>와 <b>⑤ 산출물</b>이 즉시 바뀝니다.</li>
+          <li><b>발표 시연</b>: 맨 위 검은 바의 <b>시연 1·2·3</b> 버튼을 누르면 발표용 시나리오가 한 번에 세팅됩니다.</li>
+        </ul>
+      </div>
+      <div class="howto-col">
+        <div class="h-sub">보고 판단하는 법</div>
+        <ul>
+          <li><b>커버일 7일 기준</b>: 지금 재고로 7일 이하만 버티면 <b>재주문</b>, 7일 넘으면 <b>보류</b>. 단, <b>확정 예약이 있으면 무조건 재주문</b>.</li>
+          <li><b>빈칸은 추정 금지</b>: 판매·문의가 비었거나 단체주문 비중이 절반 이상이면 <b>확인 필요</b>로 두고 대표에게 먼저 묻습니다.</li>
+          <li><b>수량은 사람이 결정</b>: AI(②)는 근거와 반대 근거만 정리하고, 최종 수량은 ③에서 예산과 예약 사이를 보고 대표가 고릅니다.</li>
+        </ul>
+      </div>
+    </div>
+  </details>
+
+  <section class="screen" id="screen-0" role="tabpanel" aria-labelledby="tab-0"></section>
+  <section class="screen" id="screen-1" role="tabpanel" aria-labelledby="tab-1"></section>
+  <section class="screen" id="screen-2" role="tabpanel" aria-labelledby="tab-2"></section>
+  <section class="screen" id="screen-3" role="tabpanel" aria-labelledby="tab-3"></section>
+  <section class="screen" id="screen-4" role="tabpanel" aria-labelledby="tab-4"></section>
+  <section class="screen" id="screen-5" role="tabpanel" aria-labelledby="tab-5"></section>
+
+  <footer class="pg">
+    <span>가상 데이터로만 작동합니다. 외부 조사 · 몰 로그인 · 메일 발송 · 주문 제출은 하지 않습니다.</span>
+    <span class="mono" id="foot-state"></span>
+  </footer>
+</main>
+
+<script type="application/json" id="data">
+{
+  "meta": {
+    "round": "2026-12-1회차",
+    "generated": "2026-11-28",
+    "source": "첨부 가상 자료 3종: 01_가상원장_매장기록.xlsx · 02_가상몰과메일.txt · 03_가상도매상_연동시연.xlsx (04_발주전에_통합기획서.md 참조)",
+    "limits": "외부 조사·몰 로그인·메일 발송·주문 제출 미실행"
+  },
+  "customer": {
+    "store": "별결상점",
+    "owner": "대표 A",
+    "malls": "책·문구·굿즈 (몰 2곳: 예약몰 A · 세트몰 B)",
+    "purpose": "12월 1회차 발주 전, 32품목 중 무엇을·왜·얼마나 들여올지 대표와 함께 정한다",
+    "scope": "별결상점(소매) · 책문구굿즈(취급) · 대표 A(결정)"
+  },
+  "targets": {
+    "budget": 10000,
+    "newItemTrialLimit": "1종 · 4 PCS (신상 주문배수 4)",
+    "arrivalDate": "2026-12-05",
+    "arrivalConfirmed": false,
+    "holdRule": "보류 = 커버일 7일 초과 또는 판매 정지"
+  },
+  "consult": {
+    "before": [
+      {
+        "step": "자료 수집",
+        "min": 10
+      },
+      {
+        "step": "상품 선별",
+        "min": 8
+      },
+      {
+        "step": "단위 확인",
+        "min": 7
+      },
+      {
+        "step": "재입력",
+        "min": 12
+      },
+      {
+        "step": "검수",
+        "min": 5
+      }
+    ],
+    "after": [
+      {
+        "step": "자료 수집",
+        "min": 3
+      },
+      {
+        "step": "상품 선별",
+        "min": 3
+      },
+      {
+        "step": "단위 확인",
+        "min": 2
+      },
+      {
+        "step": "재입력",
+        "min": 1
+      },
+      {
+        "step": "검수",
+        "min": 2
+      }
+    ],
+    "rowsBefore": 32,
+    "rowsAfter": 1
+  },
+  "items": [
+    {
+      "id": "SIM-001",
+      "name": "달조각 인덱스",
+      "kind": "기존",
+      "bundleQty": 6,
+      "bundlePrice": 6000,
+      "cond": "조건 확정",
+      "s7": 0,
+      "s28": 0,
+      "stock": 0,
+      "inbound": 0,
+      "group": 0,
+      "res": 7,
+      "inquiries": null,
+      "dupCode": null,
+      "note": "시연용 합성 자료",
+      "q": "예약 7개 중 취소 가능 건이 있는가? 낱개 공급·공동발주가 가능한가?",
+      "ev": "미배정 확정예약 7개 — 확정 예약이 있으면 커버일과 무관하게 재주문",
+      "ce": "최근 7일·이전 28일 판매가 모두 0(시연용 합성 자료) — 판매 속도 근거는 없음"
+    },
+    {
+      "id": "DEMO-A01",
+      "name": "구름고리 키참",
+      "kind": "신상",
+      "bundleQty": 4,
+      "bundlePrice": 4200,
+      "cond": "표시코드 DEMO-X 중복",
+      "s7": null,
+      "s28": null,
+      "stock": 0,
+      "inbound": 0,
+      "group": 0,
+      "res": 0,
+      "inquiries": 2,
+      "dupCode": "DEMO-X",
+      "note": "유사한 별비 북마크와 형태 다름 · 입고문의 2건",
+      "q": "별비 북마크와 형태가 다른데 같은 수요로 볼 수 있는가? DEMO-A02와 옵션·품번을 어떻게 구분할 것인가?",
+      "ev": "신상품 · 입고문의 2건, 유사상품(별비 북마크) 대조 가능",
+      "ce": "유사상품과 형태가 다름 · 표시코드 DEMO-X가 DEMO-A02와 중복"
+    },
+    {
+      "id": "DEMO-A02",
+      "name": "단풍고리 키참",
+      "kind": "신상",
+      "bundleQty": 4,
+      "bundlePrice": 4400,
+      "cond": "표시코드 DEMO-X 중복",
+      "s7": null,
+      "s28": null,
+      "stock": 0,
+      "inbound": 0,
+      "group": 0,
+      "res": 0,
+      "inquiries": null,
+      "dupCode": "DEMO-X",
+      "note": "신상품 · 문의 미확인",
+      "q": "문의 건수를 먼저 확인해야 한다. DEMO-A01과 묶어서 볼지 따로 볼지?",
+      "ev": "신상품 후보이나 근거가 비어 있음",
+      "ce": "문의 미확인 · 판매 이력 없음 — 초도/보류 어느 쪽도 단정 불가"
+    },
+    {
+      "id": "SIM-004",
+      "name": "유리달 마스킹테이프",
+      "kind": "기존",
+      "bundleQty": 7,
+      "bundlePrice": 13000,
+      "cond": "별빛·노을 필수선택",
+      "s7": 3,
+      "s28": 3,
+      "stock": 3,
+      "inbound": 0,
+      "group": 0,
+      "res": 0,
+      "inquiries": null,
+      "dupCode": null,
+      "note": "세트몰 B 7개입 1세트 13,000원 · 낱개 참고가 1,857원",
+      "q": "별빛·노을 옵션별 주문 수량이 미정인데, 어느 옵션에 몇 개를 배분할 것인가?",
+      "ev": "커버일 7.0일(재고 3 ÷ 7일 판매 3) — 규칙 경계값",
+      "ce": "7개입 세트 단위라 낱개 보충이 안 됨 · 옵션별 수량 미정"
+    },
+    {
+      "id": "SIM-005",
+      "name": "별비 메모지",
+      "kind": "기존",
+      "bundleQty": 4,
+      "bundlePrice": 4800,
+      "cond": "조건 확정",
+      "s7": 4,
+      "s28": 4,
+      "stock": 4,
+      "inbound": 0,
+      "group": 0,
+      "res": 0,
+      "inquiries": null,
+      "dupCode": null,
+      "note": "시연용 합성 자료",
+      "q": "최근 7일 판매와 이전 28일 판매가 같은데, 다음 주에도 유지되는가?",
+      "ev": "커버일 7.0일",
+      "ce": "28일 판매가 4개뿐 — 회전이 느린 편"
+    },
+    {
+      "id": "SIM-006",
+      "name": "별비 파우치",
+      "kind": "기존",
+      "bundleQty": 4,
+      "bundlePrice": 5000,
+      "cond": "조건 확정",
+      "s7": 5,
+      "s28": 5,
+      "stock": 5,
+      "inbound": 0,
+      "group": 4,
+      "res": 0,
+      "inquiries": null,
+      "dupCode": null,
+      "note": "최근 판매 중 4개는 단체 주문",
+      "q": "단체 4개가 다음 회차에도 반복되는가? 반복이 없으면 개인 수요는 1개뿐이다.",
+      "ev": "커버일 7.0일이나 최근 7일 판매 5개 중 4개(80%)가 단체 주문",
+      "ce": "단체 1건이 빠지면 개인 수요 1개 — 재주문 판단 근거가 무너짐"
+    },
+    {
+      "id": "SIM-007",
+      "name": "별비 스티커",
+      "kind": "기존",
+      "bundleQty": 4,
+      "bundlePrice": 5200,
+      "cond": "조건 확정",
+      "s7": 0,
+      "s28": 6,
+      "stock": 6,
+      "inbound": 0,
+      "group": 0,
+      "res": 0,
+      "inquiries": null,
+      "dupCode": null,
+      "note": "시연용 합성 자료",
+      "q": "최근 7일 판매 0인데 이전 28일은 6개 — 진열 변경이나 품절이 있었는가?",
+      "ev": "최근 7일 판매 0 → 커버일 무한(재고 6 ÷ 0)",
+      "ce": "판매가 멈춘 상태라 재주문 근거 없음"
+    },
+    {
+      "id": "SIM-008",
+      "name": "별비 북마크",
+      "kind": "기존",
+      "bundleQty": 4,
+      "bundlePrice": 5400,
+      "cond": "조건 확정",
+      "s7": 1,
+      "s28": 7,
+      "stock": 7,
+      "inbound": 0,
+      "group": 0,
+      "res": 0,
+      "inquiries": null,
+      "dupCode": null,
+      "note": "신상품 DEMO-A01의 유사상품",
+      "q": "DEMO-A01(구름고리 키참) 문의가 이 상품으로 흘러온 것인가?",
+      "ev": "커버일 49.0일 — 7주분 재고",
+      "ce": "신상품 문의가 유사상품 판매로 이어졌을 수 있어 실제 수요는 과소 계상일 수 있음"
+    },
+    {
+      "id": "SIM-009",
+      "name": "물빛 메모지",
+      "kind": "기존",
+      "bundleQty": 4,
+      "bundlePrice": 5600,
+      "cond": "조건 확정",
+      "s7": 2,
+      "s28": 8,
+      "stock": 8,
+      "inbound": 0,
+      "group": 0,
+      "res": 0,
+      "inquiries": null,
+      "dupCode": null,
+      "note": "시연용 합성 자료",
+      "q": "8개 재고의 소진 계획은?",
+      "ev": "커버일 28.0일 — 4주분",
+      "ce": "최근 7일 2개로 회전이 느림"
+    },
+    {
+      "id": "SIM-010",
+      "name": "물빛 파우치",
+      "kind": "기존",
+      "bundleQty": 4,
+      "bundlePrice": 5800,
+      "cond": "조건 확정",
+      "s7": 3,
+      "s28": 9,
+      "stock": 0,
+      "inbound": 0,
+      "group": 0,
+      "res": 0,
+      "inquiries": null,
+      "dupCode": null,
+      "note": "시연용 합성 자료",
+      "q": "재고 0인데 미입고도 0 — 품절 상태인가?",
+      "ev": "커버일 0.0일(재고 0)",
+      "ce": "이미 품절 — 판매 기회를 잃고 있을 수 있음"
+    },
+    {
+      "id": "SIM-011",
+      "name": "물빛 스티커",
+      "kind": "기존",
+      "bundleQty": 4,
+      "bundlePrice": 6000,
+      "cond": "조건 확정",
+      "s7": 4,
+      "s28": 10,
+      "stock": 1,
+      "inbound": 0,
+      "group": 0,
+      "res": 0,
+      "inquiries": null,
+      "dupCode": null,
+      "note": "시연용 합성 자료",
+      "q": "4개 묶음 단위인데 재고가 1개 — 낱개 판매 중인가?",
+      "ev": "커버일 1.8일",
+      "ce": "묶음 단위(4 PCS)와 낱개 잔여가 어긋남"
+    },
+    {
+      "id": "SIM-012",
+      "name": "물빛 북마크",
+      "kind": "기존",
+      "bundleQty": 4,
+      "bundlePrice": 6200,
+      "cond": "조건 확정",
+      "s7": 5,
+      "s28": 11,
+      "stock": 2,
+      "inbound": 0,
+      "group": 0,
+      "res": 0,
+      "inquiries": null,
+      "dupCode": null,
+      "note": "시연용 합성 자료",
+      "q": "다음 회차 입고 전 품절 가능성은?",
+      "ev": "커버일 2.8일 — 3일 내 소진",
+      "ce": "리드타임이 3일보다 길면 품절"
+    },
+    {
+      "id": "SIM-013",
+      "name": "한낮 메모지",
+      "kind": "기존",
+      "bundleQty": 4,
+      "bundlePrice": 6400,
+      "cond": "조건 확정",
+      "s7": 0,
+      "s28": 12,
+      "stock": 3,
+      "inbound": 0,
+      "group": 0,
+      "res": 0,
+      "inquiries": null,
+      "dupCode": null,
+      "note": "시연용 합성 자료",
+      "q": "28일간 12개 팔던 상품이 최근 7일 0 — 품절·진열 문제인가?",
+      "ev": "최근 7일 판매 0 → 커버일 무한",
+      "ce": "직전 28일 실적(12개)과 최근 0이 크게 어긋남"
+    },
+    {
+      "id": "SIM-014",
+      "name": "한낮 파우치",
+      "kind": "기존",
+      "bundleQty": 4,
+      "bundlePrice": 6600,
+      "cond": "조건 확정",
+      "s7": 1,
+      "s28": 0,
+      "stock": 4,
+      "inbound": 0,
+      "group": 0,
+      "res": 0,
+      "inquiries": null,
+      "dupCode": null,
+      "note": "시연용 합성 자료",
+      "q": "이전 28일 0에서 최근 7일 1 — 신규 수요인가 단발인가?",
+      "ev": "커버일 28.0일",
+      "ce": "이전 28일 판매 0 — 회전이 시작된 단계"
+    },
+    {
+      "id": "SIM-015",
+      "name": "한낮 스티커",
+      "kind": "기존",
+      "bundleQty": 4,
+      "bundlePrice": 6800,
+      "cond": "조건 확정",
+      "s7": 2,
+      "s28": 1,
+      "stock": 5,
+      "inbound": 0,
+      "group": 0,
+      "res": 0,
+      "inquiries": null,
+      "dupCode": null,
+      "note": "시연용 합성 자료",
+      "q": "판매가 막 시작된 상품 — 다음 회차까지 지켜볼 것인가?",
+      "ev": "커버일 17.5일",
+      "ce": "이전 28일 1개 → 최근 7일 2개로 증가 중"
+    },
+    {
+      "id": "SIM-016",
+      "name": "한낮 북마크",
+      "kind": "기존",
+      "bundleQty": 4,
+      "bundlePrice": 7000,
+      "cond": "조건 확정",
+      "s7": 3,
+      "s28": 2,
+      "stock": 6,
+      "inbound": 0,
+      "group": 0,
+      "res": 0,
+      "inquiries": null,
+      "dupCode": null,
+      "note": "시연용 합성 자료",
+      "q": "증가 추세가 학기 수요인가 연말 수요인가?",
+      "ev": "커버일 14.0일 — 2주분",
+      "ce": "증가 추세이나 재고가 2주분 남아 있음"
+    },
+    {
+      "id": "SIM-017",
+      "name": "자작 메모지",
+      "kind": "기존",
+      "bundleQty": 4,
+      "bundlePrice": 7200,
+      "cond": "조건 확정",
+      "s7": 4,
+      "s28": 3,
+      "stock": 7,
+      "inbound": 0,
+      "group": 0,
+      "res": 0,
+      "inquiries": null,
+      "dupCode": null,
+      "note": "시연용 합성 자료",
+      "q": "재고 7개로 12일분 — 다음 회차까지 충분한가?",
+      "ev": "커버일 12.3일",
+      "ce": "판매 증가 중이나 재고가 12일분"
+    },
+    {
+      "id": "SIM-018",
+      "name": "자작 파우치",
+      "kind": "기존",
+      "bundleQty": 4,
+      "bundlePrice": 7400,
+      "cond": "조건 확정",
+      "s7": 5,
+      "s28": 4,
+      "stock": 8,
+      "inbound": 0,
+      "group": 0,
+      "res": 0,
+      "inquiries": null,
+      "dupCode": null,
+      "note": "시연용 합성 자료",
+      "q": "11일분 재고 — 매입 단위 4개로 나눠 살 것인가?",
+      "ev": "커버일 11.2일",
+      "ce": "증가 추세지만 재고가 11일분"
+    },
+    {
+      "id": "SIM-019",
+      "name": "자작 스티커",
+      "kind": "기존",
+      "bundleQty": 4,
+      "bundlePrice": 7600,
+      "cond": "조건 확정",
+      "s7": 0,
+      "s28": 5,
+      "stock": 0,
+      "inbound": 0,
+      "group": 0,
+      "res": 0,
+      "inquiries": null,
+      "dupCode": null,
+      "note": "시연용 합성 자료",
+      "q": "최근 7일 0 · 재고 0인데 이전 28일 5개 — 품절인가, 판매 종료인가?",
+      "ev": "커버일 계산 불가(재고 0 ÷ 판매 0 = 0/0)",
+      "ce": "실적 정지와 품절이 겹침 — 어느 쪽인지 이 자료만으로 판단 불가"
+    },
+    {
+      "id": "SIM-020",
+      "name": "자작 북마크",
+      "kind": "기존",
+      "bundleQty": 4,
+      "bundlePrice": 7800,
+      "cond": "조건 확정",
+      "s7": 1,
+      "s28": 6,
+      "stock": 1,
+      "inbound": 0,
+      "group": 0,
+      "res": 0,
+      "inquiries": null,
+      "dupCode": null,
+      "note": "시연용 합성 자료",
+      "q": "재고 1개로 7일 — 매입 단위 4개와 어긋나지 않는가?",
+      "ev": "커버일 7.0일(경계값)",
+      "ce": "경계값이고 재고가 1개뿐"
+    },
+    {
+      "id": "SIM-021",
+      "name": "달숲 메모지",
+      "kind": "기존",
+      "bundleQty": 4,
+      "bundlePrice": 8000,
+      "cond": "조건 확정",
+      "s7": 2,
+      "s28": 7,
+      "stock": 2,
+      "inbound": 0,
+      "group": 0,
+      "res": 0,
+      "inquiries": null,
+      "dupCode": null,
+      "note": "시연용 합성 자료",
+      "q": "7일 내 소진 예상 — 입고 희망일과 맞는가?",
+      "ev": "커버일 7.0일",
+      "ce": "경계값, 리드타임 미확인"
+    },
+    {
+      "id": "SIM-022",
+      "name": "달숲 파우치",
+      "kind": "기존",
+      "bundleQty": 4,
+      "bundlePrice": 8200,
+      "cond": "조건 확정",
+      "s7": 3,
+      "s28": 8,
+      "stock": 3,
+      "inbound": 0,
+      "group": 0,
+      "res": 0,
+      "inquiries": null,
+      "dupCode": null,
+      "note": "시연용 합성 자료",
+      "q": "7일분 재고 — 예약 수요를 함께 볼 것인가?",
+      "ev": "커버일 7.0일",
+      "ce": "경계값, 단가 8,200원으로 부담 있음"
+    },
+    {
+      "id": "SIM-023",
+      "name": "달숲 스티커",
+      "kind": "기존",
+      "bundleQty": 4,
+      "bundlePrice": 8400,
+      "cond": "조건 확정",
+      "s7": 4,
+      "s28": 9,
+      "stock": 4,
+      "inbound": 0,
+      "group": 0,
+      "res": 0,
+      "inquiries": null,
+      "dupCode": null,
+      "note": "시연용 합성 자료",
+      "q": "7일분 재고에서 1주 더 버티려면 수량은?",
+      "ev": "커버일 7.0일",
+      "ce": "경계값"
+    },
+    {
+      "id": "SIM-024",
+      "name": "달숲 북마크",
+      "kind": "기존",
+      "bundleQty": 4,
+      "bundlePrice": 8600,
+      "cond": "조건 확정",
+      "s7": 5,
+      "s28": 10,
+      "stock": 5,
+      "inbound": 0,
+      "group": 0,
+      "res": 0,
+      "inquiries": null,
+      "dupCode": null,
+      "note": "시연용 합성 자료",
+      "q": "가장 회전이 빠른 축 — 4개 묶음으로 충분한가?",
+      "ev": "커버일 7.0일",
+      "ce": "판매 5개/주로 32품목 중 상위 회전"
+    },
+    {
+      "id": "SIM-025",
+      "name": "솔빛 메모지",
+      "kind": "기존",
+      "bundleQty": 4,
+      "bundlePrice": 8800,
+      "cond": "조건 확정",
+      "s7": 0,
+      "s28": 11,
+      "stock": 6,
+      "inbound": 0,
+      "group": 0,
+      "res": 0,
+      "inquiries": null,
+      "dupCode": null,
+      "note": "시연용 합성 자료",
+      "q": "이전 28일 11개 팔던 상품이 최근 7일 0 — 무슨 일이 있었나?",
+      "ev": "최근 7일 판매 0 → 커버일 무한",
+      "ce": "직전 실적 대비 급락 — 데이터 누락 가능성"
+    },
+    {
+      "id": "SIM-026",
+      "name": "솔빛 파우치",
+      "kind": "기존",
+      "bundleQty": 4,
+      "bundlePrice": 9000,
+      "cond": "조건 확정",
+      "s7": 1,
+      "s28": 12,
+      "stock": 7,
+      "inbound": 0,
+      "group": 0,
+      "res": 0,
+      "inquiries": null,
+      "dupCode": null,
+      "note": "시연용 합성 자료",
+      "q": "49일분 재고 — 할인·재진열 계획이 있는가?",
+      "ev": "커버일 49.0일",
+      "ce": "이전 28일 12개 대비 최근 7일 1개로 급감"
+    },
+    {
+      "id": "SIM-027",
+      "name": "솔빛 스티커",
+      "kind": "기존",
+      "bundleQty": 4,
+      "bundlePrice": 9200,
+      "cond": "조건 확정",
+      "s7": 2,
+      "s28": 0,
+      "stock": 8,
+      "inbound": 0,
+      "group": 0,
+      "res": 0,
+      "inquiries": null,
+      "dupCode": null,
+      "note": "시연용 합성 자료",
+      "q": "이전 28일 0에서 최근 2개 — 신규 수요인가?",
+      "ev": "커버일 28.0일",
+      "ce": "막 판매가 시작된 단계"
+    },
+    {
+      "id": "SIM-028",
+      "name": "솔빛 북마크",
+      "kind": "기존",
+      "bundleQty": 4,
+      "bundlePrice": 9400,
+      "cond": "조건 확정",
+      "s7": 3,
+      "s28": 1,
+      "stock": 0,
+      "inbound": 0,
+      "group": 0,
+      "res": 0,
+      "inquiries": null,
+      "dupCode": null,
+      "note": "시연용 합성 자료",
+      "q": "재고 0 — 품절 상태에서 판매 3개는 어떻게 발생했나?",
+      "ev": "커버일 0.0일",
+      "ce": "품절 상태"
+    },
+    {
+      "id": "SIM-029",
+      "name": "초승 메모지",
+      "kind": "기존",
+      "bundleQty": 4,
+      "bundlePrice": 9600,
+      "cond": "조건 확정",
+      "s7": 4,
+      "s28": 2,
+      "stock": 1,
+      "inbound": 0,
+      "group": 0,
+      "res": 0,
+      "inquiries": null,
+      "dupCode": null,
+      "note": "시연용 합성 자료",
+      "q": "1.8일분 — 급하게 넣을 것인가, 다음 회차로 넘길 것인가?",
+      "ev": "커버일 1.8일",
+      "ce": "이전 28일 2개 → 최근 7일 4개, 증가 폭이 큼"
+    },
+    {
+      "id": "SIM-030",
+      "name": "초승 파우치",
+      "kind": "기존",
+      "bundleQty": 4,
+      "bundlePrice": 9800,
+      "cond": "조건 확정",
+      "s7": 5,
+      "s28": 3,
+      "stock": 2,
+      "inbound": 0,
+      "group": 0,
+      "res": 0,
+      "inquiries": null,
+      "dupCode": null,
+      "note": "시연용 합성 자료",
+      "q": "2.8일분 재고 — 입고 희망일 전에 품절되는가?",
+      "ev": "커버일 2.8일",
+      "ce": "증가 추세"
+    },
+    {
+      "id": "SIM-031",
+      "name": "초승 스티커",
+      "kind": "기존",
+      "bundleQty": 4,
+      "bundlePrice": 10000,
+      "cond": "조건 확정",
+      "s7": 0,
+      "s28": 4,
+      "stock": 3,
+      "inbound": 0,
+      "group": 0,
+      "res": 0,
+      "inquiries": null,
+      "dupCode": null,
+      "note": "시연용 합성 자료",
+      "q": "최근 7일 0 — 진열에서 빠졌는가?",
+      "ev": "최근 7일 판매 0 → 커버일 무한",
+      "ce": "판매 정지"
+    },
+    {
+      "id": "SIM-032",
+      "name": "초승 북마크",
+      "kind": "기존",
+      "bundleQty": 4,
+      "bundlePrice": 10200,
+      "cond": "조건 확정",
+      "s7": 1,
+      "s28": 5,
+      "stock": 4,
+      "inbound": 0,
+      "group": 0,
+      "res": 0,
+      "inquiries": null,
+      "dupCode": null,
+      "note": "시연용 합성 자료",
+      "q": "28일분 재고 — 이번 회차에서 빼도 되는가?",
+      "ev": "커버일 28.0일",
+      "ce": "회전 느림"
+    }
+  ],
+  "malls": [
+    {
+      "name": "몰 A · 가상 예약몰",
+      "type": "예약형",
+      "note": "구름고리 키참(DEMO-A01)과 단풍고리 키참(DEMO-A02)은 서로 다른 상품이나 목록 표시코드가 둘 다 DEMO-X",
+      "issues": [
+        "표시코드 DEMO-X 중복 → 옵션·품번(DEMO-A01 / DEMO-A02) 대조 필요",
+        "두 상품을 코드로 합산하면 예약 수량이 이중 계상될 위험"
+      ]
+    },
+    {
+      "name": "몰 B · 가상 세트몰",
+      "type": "세트형",
+      "note": "유리달 마스킹테이프 7개입 1세트 13,000원 · 낱개 참고가 1,857원 · 별빛·노을 중 하나 필수",
+      "issues": [
+        "세트 금액(13,000원)으로 계산 — 낱개 참고가 × 7 = 12,999원과의 1원 차이는 반올림에서 발생",
+        "옵션별 주문 수량이 미정 → 별빛·노을 배분을 따로 확인해야 함"
+      ]
+    }
+  ],
+  "mails": [
+    {
+      "no": 1,
+      "from": "음반 홍보",
+      "subject": "가상 음반 「푸른 궤도의 오후」 소개",
+      "gist": "신보 소개 홍보 자료 — 매입 조건 미확인",
+      "use": "재진열·수요 가설로만 사용. 보유 재고와 최근 문의를 확인해 재진열 여부를 대표와 결정."
+    },
+    {
+      "no": 2,
+      "from": "출간 행사",
+      "subject": "가상 도서 「마을의 작은 서랍」 독자 행사 안내",
+      "gist": "독자 행사 안내 — 참여 조건·신청 마감 미확인",
+      "use": "참여 조건·마감·주문 단위를 묻는 문의 문구 재료로만 사용. 확정 수요 아님."
+    }
+  ],
+  "sim": {
+    "id": "SIM-001",
+    "axes": [
+      {
+        "axis": "확정 예약",
+        "weight": 30,
+        "state": "확인",
+        "score": 1,
+        "basis": "매장 기록 미배정 확정예약 7개"
+      },
+      {
+        "axis": "최근 판매 속도",
+        "weight": 25,
+        "state": "미확인",
+        "score": 0,
+        "basis": "최근 7일·이전 28일 모두 0 — 시연용 합성 자료라 판매 이력 없음"
+      },
+      {
+        "axis": "유사상품 실적",
+        "weight": 20,
+        "state": "부분",
+        "score": 0.5,
+        "basis": "유리달 마스킹테이프 7개입 13,000원(낱개 1,857원)만 참고 가능 — 형태·단위 다름"
+      },
+      {
+        "axis": "외부 수요 신호",
+        "weight": 15,
+        "state": "미확인",
+        "score": 0,
+        "basis": "커뮤니티 조사 미실행(이 도구는 외부 조사를 하지 않음)"
+      },
+      {
+        "axis": "단체·반복 위험",
+        "weight": 10,
+        "state": "부분",
+        "score": 0.5,
+        "basis": "거래처 D가 유사 인덱스를 2회 재주문 — 반복 신호이나 소비자 판매량은 미확인"
+      }
+    ],
+    "rule": "확인 1 · 부분 0.5 · 반대 0 · 미확인 0 — 가중 합 = 신뢰도 %"
+  },
+  "models": [
+    {
+      "name": "GPT",
+      "verdict": "재주문 동의 · 6 PCS(1묶음)",
+      "axes": [
+        "확정 예약",
+        "최근 판매 속도"
+      ],
+      "agree": "방향 합의",
+      "notes": [
+        "예약 7개가 방향을 정한다고 봄",
+        "판매 이력 0은 시연용 합성 자료라 근거로 쓰지 말자고 명시"
+      ],
+      "qtyView": "6~12 PCS"
+    },
+    {
+      "name": "Claude",
+      "verdict": "재주문 · 12 PCS는 예약 충족용",
+      "axes": [
+        "단체·반복 위험",
+        "유사상품 실적"
+      ],
+      "agree": "방향 합의",
+      "notes": [
+        "예약 7개를 채우려면 2묶음(12 PCS)이 최소",
+        "1묶음(6)은 예약 1개 부족 — 낱개 공급·공동발주 확인 조건"
+      ],
+      "qtyView": "12 PCS"
+    },
+    {
+      "name": "Gemini",
+      "verdict": "방향 동의 · 수량 확정 반대",
+      "axes": [
+        "외부 수요 신호"
+      ],
+      "agree": "방향 합의",
+      "notes": [
+        "외부 수요 신호가 미확인이라 수량 확정은 이르다고 봄",
+        "재진열·조사 프롬프트를 먼저 돌리자고 제안"
+      ],
+      "qtyView": "수량 보류"
+    }
+  ],
+  "genspark": [
+    {
+      "step": "1",
+      "title": "Super Agent · 원장 해석",
+      "desc": "01 원장 32행 + 매장 기록을 읽어 예약·단체주문·미입고 후보를 추출"
+    },
+    {
+      "step": "2",
+      "title": "Deep Research · 커뮤니티 조사",
+      "desc": "달조각 인덱스의 외부 수요 신호 조사(이 도구에서는 실행하지 않음)"
+    },
+    {
+      "step": "3",
+      "title": "JSON 고정",
+      "desc": "조사 결과를 아래 스키마로 고정 — 계산(시트)과 해석(AI) 분리"
+    },
+    {
+      "step": "4",
+      "title": "AI Drive · Slides 기록",
+      "desc": "진단서·발주서 사본을 회차 폴더에 보관해 다음 상담에서 대조"
+    }
+  ],
+  "prompt": "다음 상품의 외부 수요 신호를 조사해 JSON으로만 반환하라. 추정·창작 금지, 근거 URL 필수.\n\n상품: SIM-001 달조각 인덱스 (기존품, 6개 묶음 6,000원, 예약 7개)\n조사 항목:\n1) 최근 90일 커뮤니티(블로그·인스타·카페) 언급 건수와 감성\n2) 유사 상품(유리달 마스킹테이프 등) 판매가대 실사례\n3) 시즌성(12월 선물 수요) 신호\n4) 단체·반복 구매 신호\n\n출력은 아래 스키마만. 확인 불가 항목은 null로 두고 reason에 이유를 적어라.",
+  "schema": {
+    "sku": "SIM-001",
+    "collected_at": "ISO-8601",
+    "signals": [
+      {
+        "axis": "community_mentions",
+        "value": null,
+        "state": "confirmed|partial|counter|unknown",
+        "evidence_url": null,
+        "reason": null
+      }
+    ],
+    "seasonality": {
+      "value": null,
+      "state": "unknown",
+      "reason": null
+    },
+    "group_buy": {
+      "value": null,
+      "state": "unknown",
+      "reason": null
+    },
+    "notes": "추정 금지. null 허용."
+  },
+  "partners": [
+    {
+      "p": "A",
+      "name": "거래처 A (소매 연동)",
+      "mode": "linked",
+      "status": "확정(소매 승인 참조)",
+      "basis": "③ 대표 승인 수량을 그대로 참조 — 재입력 금지"
+    },
+    {
+      "p": "B",
+      "name": "거래처 B",
+      "mode": "fixed",
+      "qty": 12,
+      "status": "확정",
+      "basis": "1회차 12개 주문 이력 · 이번 회차 확정"
+    },
+    {
+      "p": "C",
+      "name": "거래처 C",
+      "mode": "fixed",
+      "qty": 6,
+      "status": "확정",
+      "basis": "1회차 6개 주문 이력 · 이번 회차 확정"
+    },
+    {
+      "p": "D",
+      "name": "거래처 D",
+      "mode": "pending",
+      "qty": 0,
+      "status": "미응답 · 확정 0",
+      "basis": "유사 인덱스를 두 차례 재주문(연락 우선순위 근거) — 소비자 판매량 미확인, 이번 확정 수량 0"
+    }
+  ],
+  "wholesale": {
+    "unitSize": 30,
+    "unitCost": 700,
+    "retailBundleQty": 6,
+    "retailBundlePrice": 6000
+  }
+}
+</script>
+
+<script>
+"use strict";
+
+const D = JSON.parse(document.getElementById("data").textContent);
+const T = D.targets;
+const W = D.wholesale;
+const HERO = D.items.find((i) => i.id === "SIM-001");
+const BUNDLE_QTY = HERO.bundleQty;
+const BUNDLE_PRICE = HERO.bundlePrice;
+const UNIT_PRICE = BUNDLE_PRICE / BUNDLE_QTY;
+const RESERVATIONS = HERO.res;
+
+const won = (n) => (n === null || n === undefined ? "—" : Math.round(n).toLocaleString("ko-KR") + "원");
+const num = (n) => (n === null || n === undefined ? "—" : Math.round(n).toLocaleString("ko-KR"));
+const esc = (s) => String(s === null || s === undefined ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+const CLS_CHIP = { "재주문": "c-reorder", "초도시험": "c-trial", "보류": "c-hold", "확인 필요": "c-check" };
+const chip = (text, cls) => `<span class="chip ${cls}">${esc(text)}</span>`;
+const clsChip = (c) => chip(c, CLS_CHIP[c] || "c-hold");
+
+/* 분류 규칙 — scripts/verify.py 와 동일한 순서 */
+function classify(it) {
+  if (it.kind === "신상") return it.inquiries === null ? "확인 필요" : "초도시험";
+  if (it.res > 0) return "재주문";
+  if (it.s7 === null) return "확인 필요";
+  if (it.s7 === 0 && it.stock === 0) return "확인 필요";
+  if (it.group > 0 && it.group * 2 >= it.s7) return "확인 필요";
+  const cover = it.s7 === 0 ? Infinity : it.stock / (it.s7 / 7);
+  return cover <= 7 ? "재주문" : "보류";
+}
+function coverText(it) {
+  if (it.s7 === null) return "미집계";
+  if (it.s7 === 0) return it.stock === 0 ? "0/0" : "∞";
+  return (it.stock / (it.s7 / 7)).toFixed(1);
+}
+const clsCounts = () => D.items.reduce((a, it) => { const c = classify(it); a[c] = (a[c] || 0) + 1; return a; }, {});
+
+const state = {
+  screen: 0,
+  budget: T.budget,
+  approved: null,
+  approveInput: BUNDLE_QTY,
+  planPick: null,
+  filter: "전체",
+  dConfirmed: 0,
+  dProposal: 6,
+  activeDemo: null,
+  approveFeedback: null,
+  ledger: new Map(),
+  log: []
+};
+const ledgerKey = (partner, sku, option) => [D.meta.round, partner, sku, option].join("|");
+
+/* ---------- 계산 ---------- */
+function plans(budget) {
+  const mk = (id, name, formula, qty) => {
+    const amount = qty * UNIT_PRICE;
+    return {
+      id, name, formula, qty, amount,
+      short: Math.max(0, RESERVATIONS - qty),
+      spare: Math.max(0, qty - RESERVATIONS),
+      diff: budget - amount,
+      over: amount > budget
+    };
+  };
+  return [
+    mk(1, "안 1 · 예산 준수안", `바닥(${num(budget)} ÷ ${num(BUNDLE_PRICE)}) × ${BUNDLE_QTY}`, Math.floor(budget / BUNDLE_PRICE) * BUNDLE_QTY),
+    mk(2, "안 2 · 수요 충족안", `올림(${RESERVATIONS} ÷ ${BUNDLE_QTY}) × ${BUNDLE_QTY}`, Math.ceil(RESERVATIONS / BUNDLE_QTY) * BUNDLE_QTY)
+  ];
+}
+function wholesale() {
+  const A = state.approved || 0;
+  const fixed = (p) => (D.partners.find((x) => x.p === p) || {}).qty || 0;
+  const B = fixed("B"), C = fixed("C"), Dq = state.dConfirmed;
+  const total = A + B + C + Dq;
+  const boxes = total > 0 ? Math.ceil(total / W.unitSize) : 0;
+  const purchase = boxes * W.unitSize * W.unitCost;
+  const leftover = boxes * W.unitSize - total;
+  return { A, B, C, D: Dq, total, boxes, purchase, leftover, leftoverCost: leftover * W.unitCost };
+}
+function validateApproval(qty) {
+  const errs = [];
+  if (!Number.isFinite(qty) || qty <= 0) errs.push({ t: "수량 미입력", d: "승인할 낱개 수량(PCS)을 입력하세요." });
+  else {
+    if (qty % BUNDLE_QTY !== 0) errs.push({ t: "배수 확인", d: `${qty} PCS는 주문배수 ${BUNDLE_QTY}의 배수가 아닙니다. ${BUNDLE_QTY} · ${BUNDLE_QTY * 2} · ${BUNDLE_QTY * 3} 중에서 고르세요.` });
+    if (qty * UNIT_PRICE > state.budget) errs.push({ t: "예산 초과", d: `${won(qty * UNIT_PRICE)}은 예산 ${won(state.budget)}을 ${won(qty * UNIT_PRICE - state.budget)} 넘습니다. 예산을 올리거나 수량을 줄이세요.` });
+  }
+  return errs;
+}
+function approve(qty) {
+  state.approved = qty;
+  state.approveInput = qty;
+  state.approveFeedback = `${qty} PCS(${won(qty * UNIT_PRICE)}) 승인 완료 — 원장 G열과 ④ 도매 A에 반영되었습니다.`;
+  state.ledger.set(ledgerKey("A", "SIM-001", "옵션 없음"), qty);
+  logEvent(`승인 ${qty} PCS → 도매 A 참조값 교체(행 추가 없음)`);
+}
+function logEvent(msg) {
+  state.log.unshift(msg);
+  state.log = state.log.slice(0, 8);
+}
+function copyText(text, btn) {
+  const done = () => {
+    const old = btn.textContent;
+    btn.textContent = "복사됨";
+    setTimeout(() => (btn.textContent = old), 1400);
+  };
+  const fallback = () => {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand("copy"); done(); } catch (e) { btn.textContent = "복사 실패"; }
+    document.body.removeChild(ta);
+  };
+  if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(done).catch(fallback);
+  else fallback();
+}
+
+/* ---------- shell ---------- */
+const SCREENS = [
+  { id: 0, title: "상담 진단" },
+  { id: 1, title: "소매 상담" },
+  { id: 2, title: "수요 근거" },
+  { id: 3, title: "대표 선택" },
+  { id: 4, title: "도매 상담" },
+  { id: 5, title: "산출물" }
+];
+
+function renderRail() {
+  const w = wholesale();
+  const el = document.getElementById("rail-mini");
+  if (!el) return;
+  el.innerHTML = `
+      <span>예약<b>${RESERVATIONS}개</b></span>
+      <span>예산<b>${won(state.budget)}</b></span>
+      <span class="live">승인<b>${state.approved === null ? "—" : state.approved + " PCS"}</b></span>
+      <span>도매 확정<b>${w.total}개</b></span>
+      <span>박스<b>${w.boxes}</b></span>`;
+}
+
+function renderTabs() {
+  document.getElementById("tabs").innerHTML = SCREENS.map(
+    (s) => `<button role="tab" id="tab-${s.id}" data-screen="${s.id}" aria-controls="screen-${s.id}" aria-current="${state.screen === s.id}"><i aria-hidden="true">${s.id === 0 ? "0" : s.id}</i>${s.title}</button>`
+  ).join("");
+  renderRail();
+}
+
+function pager(id) {
+  const prev = id > 0 ? `<button class="btn ghost" data-screen="${id - 1}">← ${SCREENS[id - 1].title}</button>` : `<span class="spacer"></span>`;
+  const next = id < SCREENS.length - 1 ? `<button class="btn" data-screen="${id + 1}">${SCREENS[id + 1].title} →</button>` : `<span class="spacer"></span>`;
+  return `<div class="pager no-print">${prev}${next}</div>`;
+}
+
+/* ---------- ⓪ ---------- */
+function screen0() {
+  const before = D.consult.before.reduce((a, b) => a + b.min, 0);
+  const after = D.consult.after.reduce((a, b) => a + b.min, 0);
+  const counts = clsCounts();
+  const stopped = D.items.filter((it) => classify(it) === "보류" && it.s7 === 0).length;
+  const rows = D.consult.before.map((b, i) => {
+    const a = D.consult.after[i];
+    return `<tr><td>${esc(b.step)}</td><td class="num">${b.min}분</td><td class="num">${a.min}분</td><td class="num">−${b.min - a.min}분</td></tr>`;
+  }).join("");
+
+  return `
+  <div class="page-head">
+    <h2>상담 진단</h2>
+    <span class="stamp">${esc(D.meta.round)}</span>
+  </div>
+  <p class="lede">${esc(D.customer.store)} · ${esc(D.customer.owner)} · ${esc(D.customer.malls)}. 이번 상담의 목적은 “${esc(D.customer.purpose)}”입니다.</p>
+
+  <div class="guide">
+    <div class="g-title">이 도구로 무엇을 하나요?</div>
+    <p class="g-body">문구·굿즈 매장 <b>별결상점(대표 A)</b>에 거래처 상품 32종이 들어왔습니다. <b>예산 10,000원</b> 안에서 <b>예약 손님 7명</b>이 기다리는 ‘달조각 인덱스(SIM-001)’를 몇 개 살지 대표가 결정하면, 그 수량이 <b>도매상 30개 박스 발주</b>와 <b>발주서·진단서 4종</b>까지 자동으로 이어집니다.</p>
+    <div class="g-steps">
+      <div class="g-step"><b>1단계 · 소매 분류 (①~②)</b><span>32품목 중 살 것·보류·확인 필요를 규칙으로 거르고, AI 3개 의견을 비교합니다.</span></div>
+      <div class="g-step"><b>2단계 · 대표 선택 (③)</b><span>예산 안(6개) vs 예약 충족(12개) 두 안을 나란히 보고 대표가 직접 승인합니다.</span></div>
+      <div class="g-step"><b>3단계 · 도매·문서 연동 (④~⑤)</b><span>승인 수량이 도매상 박스 계산과 직원용 발주서·진단서 4장에 바로 반영됩니다.</span></div>
+    </div>
+    <div class="g-actions no-print">
+      <button class="btn accent" data-screen="1">① 소매 상담부터 시작하기 →</button>
+      <button class="btn ghost" data-demo="1">시연 1 결과 바로 보기 (6개 승인)</button>
+    </div>
+  </div>
+
+  <div class="grid g2 block">
+    <section class="panel">
+      <div class="ph"><h3>발주 한 건에 걸리는 시간</h3><span class="k">5단계</span></div>
+      <div class="pb tight">
+        <table class="tbl">
+          <thead><tr><th>단계</th><th class="num">현재</th><th class="num">이 도구</th><th class="num">절감</th></tr></thead>
+          <tbody>${rows}</tbody>
+          <tfoot><tr><th>합계</th><th class="num">${before}분</th><th class="num">${after}분</th><th class="num sav">−${before - after}분</th></tr></tfoot>
+        </table>
+      </div>
+      <div class="pb" style="padding-top:12px">
+        <div class="tiny">거래처 양식 재입력 <b>${D.consult.rowsBefore}행 → ${D.consult.rowsAfter}행</b> — 승인 수량만 넘기고 원장은 그대로 보존합니다.</div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="ph"><h3>이번 회차 자료</h3><span class="k">첨부 3종</span></div>
+      <div class="pb">
+        <div class="kv">
+          <span>01 원장</span><b>32품목 · 매장기록 32행</b>
+          <span>02 몰·메일</span><b>몰 2곳 · 메일 2건</b>
+          <span>03 도매 시트</span><b>4개 거래처 · 수식 기준표</b>
+          <span>판독 범위</span><b>32 / 32행 (누락 0)</b>
+        </div>
+        <div class="notice n-rule"><span class="lab">자료 한계</span>${esc(D.meta.limits)} — 이 화면의 수치는 가상 데이터입니다.</div>
+      </div>
+    </section>
+  </div>
+
+  <div class="block">
+    <div class="block-head"><h3>목표 합의값</h3><span class="note">대표와 이번 회차에 고정한 값</span></div>
+    <section class="panel">
+      <div class="pb tight">
+        <table class="tbl">
+          <thead><tr><th>항목</th><th class="num">합의값</th><th>쓰임</th></tr></thead>
+          <tbody>
+            <tr><td>예산</td><td class="num"><b>${won(T.budget)}</b></td><td>안 1·안 2의 상한. ③에서 조정</td></tr>
+            <tr><td>미배정 확정예약</td><td class="num"><b>${RESERVATIONS}개</b></td><td>SIM-001 달조각 인덱스 · 수요 충족 기준</td></tr>
+            <tr><td>신상품 시험 한도</td><td class="num"><b>${esc(T.newItemTrialLimit)}</b></td><td>초도시험은 1종까지만</td></tr>
+            <tr><td>피할 재고</td><td class="num"><b>${counts["보류"] || 0}품목</b></td><td>보류 = 커버일 7일 초과(판매 정지 ${stopped}품목 포함) · 이번 발주에서 제외</td></tr>
+            <tr><td>입고 희망일</td><td class="num"><b>${esc(T.arrivalDate)}</b> ${chip("미확인", "c-check")}</td><td>도매 미응답 — 발주서에 “미확인”으로 표기</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>${pager(0)}`;
+}
+
+/* ---------- ① ---------- */
+function screen1() {
+  const counts = clsCounts();
+  const filters = ["전체", "재주문", "초도시험", "보류", "확인 필요"];
+  const list = D.items.filter((it) => state.filter === "전체" || classify(it) === state.filter);
+  const rows = list.map((it) => {
+    const c = classify(it);
+    return `<tr>
+      <td class="id">${esc(it.id)}${it.dupCode ? `<div><span class="chip c-check">${esc(it.dupCode)} 중복</span></div>` : ""}</td>
+      <td><div class="nm">${esc(it.name)}</div><div class="sub">${esc(it.kind)} · ${it.bundleQty} PCS · ${won(it.bundlePrice)}</div></td>
+      <td>${clsChip(c)}</td>
+      <td class="num">${it.s7 === null ? '<span class="blank">공란</span>' : it.s7}</td>
+      <td class="num">${it.s28 === null ? '<span class="blank">공란</span>' : it.s28}</td>
+      <td class="num">${it.stock}</td>
+      <td class="num">${it.res}</td>
+      <td class="num">${coverText(it)}</td>
+      <td style="min-width:210px">${it.ev}</td>
+      <td style="min-width:190px;color:#7d2f14">${it.ce}</td>
+      <td style="min-width:200px">${esc(it.q)}</td>
+    </tr>`;
+  }).join("");
+
+  return `
+  <div class="page-head">
+    <h2>소매 상담</h2>
+    <span class="stamp">원장 ${D.items.length}품목 전수 · 판독 ${D.items.length}/${D.items.length}</span>
+  </div>
+  <p class="lede">매장 기록과 상품ID로 연결해 <b>재주문 / 초도시험 / 보류 / 확인 필요</b>로 나눕니다. 결론이 아니라 판단 재료를 남깁니다 — 모든 행에 근거·반대 근거·확인할 질문이 붙습니다.</p>
+
+  <div class="notice n-rule" style="margin-top:16px">
+    <span class="lab">분류 규칙 — 커버일이란? “지금 남은 재고로 며칠이나 버틸 수 있는지”를 뜻합니다</span>
+    <ol>
+      <li>신상품: 문의를 확인할 수 있으면 <b>초도시험</b>, 문의가 미확인이면 <b>확인 필요</b>.</li>
+      <li><b>확정 예약이 있으면 커버일과 무관하게 재주문</b> (예약 손님이 기다리는 상품).</li>
+      <li>최근 7일 판매가 미집계(공란)면 추정하지 않고 <b>확인 필요</b>.</li>
+      <li>판매 0 · 재고 0(0/0)이면 커버일을 계산할 수 없어 <b>확인 필요</b>.</li>
+      <li>단체주문이 7일 판매의 절반 이상이면 일반 수요로 볼 수 없어 <b>확인 필요</b>.</li>
+      <li>그 외 <b>커버일 = 미배정 재고 ÷ (최근 7일 판매 ÷ 7)</b>. <b>7일 이하 → 재주문</b>, <b>7일 초과 또는 판매 0 → 보류</b>.</li>
+    </ol>
+  </div>
+
+  <div class="flow block" style="margin-top:16px">
+    ${["재주문", "초도시험", "보류", "확인 필요"].map((k) => `<button type="button" data-filter="${k}" aria-pressed="${state.filter === k}"><div class="n">${k} (클릭해서 보기)</div><h4 style="font-size:22px">${counts[k] || 0}<span class="unit">품목</span></h4><p>${k === "재주문" ? "7일 내 품절 예상 또는 예약 있음" : k === "초도시험" ? "신상품 · 문의와 유사상품 있음" : k === "보류" ? "재고 충분(7일 초과) 또는 판매 정지" : "정보가 비어 있어 먼저 물어봐야 함"}</p></button>`).join("")}
+  </div>
+
+  <div class="filters" role="group" aria-label="분류 필터">
+    ${filters.map((f) => `<button data-filter="${f}" aria-pressed="${state.filter === f}">${f} · ${f === "전체" ? D.items.length : counts[f] || 0}</button>`).join("")}
+  </div>
+
+  <section class="panel">
+    <div class="pb tight tbl-scroll">
+      ${rows ? `<table class="tbl">
+        <thead><tr><th>상품ID</th><th>품명</th><th>분류</th><th class="num">7일</th><th class="num">28일</th><th class="num">재고</th><th class="num">예약</th><th class="num">커버일</th><th>근거</th><th>반대 근거</th><th>확인할 질문</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>` : `<div class="empty">이 분류에 해당하는 품목이 없습니다. 필터를 “전체”로 되돌리세요.</div>`}
+    </div>
+  </section>
+
+  <div class="block">
+    <div class="block-head"><h3>몰 2곳</h3><span class="note">표시코드와 필수 옵션</span></div>
+    <div class="grid g2">
+      ${D.malls.map((m) => `<section class="panel">
+        <div class="ph"><h3>${esc(m.name)}</h3><span class="k">${esc(m.type)}</span></div>
+        <div class="pb">
+          <div style="font-size:12.5px;font-weight:600;color:var(--ink-2)">${esc(m.note)}</div>
+          <ul style="margin:10px 0 0;padding-left:17px;font-size:12px;color:var(--muted);font-weight:600">${m.issues.map((x) => `<li style="margin:3px 0">${esc(x)}</li>`).join("")}</ul>
+        </div>
+      </section>`).join("")}
+    </div>
+  </div>
+
+  <div class="block">
+    <div class="block-head"><h3>홍보 메일 2건</h3><span class="note">재진열·수요 가설로만 사용</span></div>
+    <section class="panel"><div class="pb tight">
+      <table class="tbl">
+        <thead><tr><th>#</th><th>보낸 곳</th><th>제목</th><th>요지</th><th>이 도구에서의 용도</th></tr></thead>
+        <tbody>${D.mails.map((m) => `<tr><td class="num">${m.no}</td><td>${esc(m.from)}</td><td><b>${esc(m.subject)}</b></td><td>${esc(m.gist)}</td><td>${esc(m.use)}</td></tr>`).join("")}</tbody>
+      </table>
+    </div></section>
+    <div class="notice n-info"><span class="lab">주의</span>메일은 <b>가설</b>입니다. 예약·판매 실적으로 승격하지 않고 “재진열하면 전환율이 오른다” 같은 가설로만 표기합니다.</div>
+  </div>`;
+}
+
+/* ---------- ② ---------- */
+function screen2() {
+  const conf = D.sim.axes.reduce((a, x) => a + x.weight * x.score, 0);
+  const mix = D.sim.axes.reduce((a, x) => { a[x.state] = (a[x.state] || 0) + 1; return a; }, {});
+  const STATE_CHIP = { "확인": "c-reorder", "부분": "c-trial", "반대": "c-check", "미확인": "c-hold" };
+  const axes = D.sim.axes.map((x) => `
+    <div class="axis">
+      <div>
+        <div class="an">${esc(x.axis)} <span class="tiny">가중 ${x.weight}%</span></div>
+        <div class="ab">${esc(x.basis)}</div>
+        <div class="meter"><i style="width:${x.weight * x.score}%"></i></div>
+      </div>
+      <div class="as">
+        ${chip(x.state, STATE_CHIP[x.state])}
+        <div class="figure f-sm" style="margin-top:5px">${(x.weight * x.score).toFixed(0)}<span class="unit">%</span></div>
+      </div>
+    </div>`).join("");
+
+  return `
+  <div class="page-head">
+    <h2>수요 근거 · AI</h2>
+    <span class="stamp">${esc(D.sim.id)} ${esc(HERO.name)}</span>
+  </div>
+  <p class="lede">같은 품목을 5개 축으로 나눠 확인·부분·반대·미확인을 표시하고 가중 합으로 신뢰도를 계산합니다. 계산은 규칙, 해석은 AI, <b>수량 결정은 대표</b>입니다.</p>
+
+  <div class="grid g2 block">
+    <section class="panel">
+      <div class="ph"><h3>수요 근거 5축</h3><span class="k">${esc(D.sim.rule)}</span></div>
+      <div class="pb">
+        <div class="axes">${axes}</div>
+        <table class="tbl" style="margin-top:14px">
+          <tfoot><tr><th>신뢰도</th><td class="num" style="width:88px"><b style="font-size:17px">${conf.toFixed(0)}%</b></td></tr></tfoot>
+        </table>
+        <div class="tiny" style="margin-top:6px">${Object.entries(mix).map(([k, v]) => `${k} ${v}`).join(" · ")} — 외부 수요 신호는 조사하지 않았으므로 0점입니다.</div>
+        <div class="notice n-warn"><span class="lab">읽는 법</span>45%는 낮은 값이 아니라 <b>정직한 값</b>입니다. 확정 예약만 확인됐고 판매 이력·외부 신호가 비어 있습니다. 조사하지 않은 축을 추정으로 채우지 않습니다.</div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="ph"><h3>모델 3개 교차 검토</h3><span class="k">평균 금지</span></div>
+      <div class="pb">
+        <div class="model">
+          <div class="mh"><span class="mn">${esc(D.models[0].name)}</span>${chip(D.models[0].agree, "c-reorder")}${chip("수량 " + D.models[0].qtyView, "c-trial")}</div>
+          <div class="tiny">검토 축 · ${D.models[0].axes.map(esc).join(" · ")}</div>
+          <div class="mv">${esc(D.models[0].verdict)}</div>
+          <ul>${D.models[0].notes.map((n) => `<li>${esc(n)}</li>`).join("")}</ul>
+        </div>
+        <div class="model">
+          <div class="mh"><span class="mn">${esc(D.models[1].name)}</span>${chip(D.models[1].agree, "c-reorder")}${chip("수량 " + D.models[1].qtyView, "c-trial")}</div>
+          <div class="tiny">검토 축 · ${D.models[1].axes.map(esc).join(" · ")}</div>
+          <div class="mv">${esc(D.models[1].verdict)}</div>
+          <ul>${D.models[1].notes.map((n) => `<li>${esc(n)}</li>`).join("")}</ul>
+        </div>
+        <div class="model">
+          <div class="mh"><span class="mn">${esc(D.models[2].name)}</span>${chip(D.models[2].agree, "c-reorder")}${chip("수량 " + D.models[2].qtyView, "c-hold")}</div>
+          <div class="tiny">검토 축 · ${D.models[2].axes.map(esc).join(" · ")}</div>
+          <div class="mv">${esc(D.models[2].verdict)}</div>
+          <ul>${D.models[2].notes.map((n) => `<li>${esc(n)}</li>`).join("")}</ul>
+        </div>
+        <table class="tbl" style="margin-top:12px">
+          <thead><tr><th>쟁점</th><th>GPT</th><th>Claude</th><th>Gemini</th><th>판정</th></tr></thead>
+          <tbody>
+            <tr><td>방향</td><td>재주문</td><td>재주문</td><td>재주문</td><td>${chip("합의", "c-reorder")}</td></tr>
+            <tr><td>수량</td><td class="num">6~12</td><td class="num">12</td><td class="num">보류</td><td>${chip("불일치", "c-check")}</td></tr>
+          </tbody>
+        </table>
+        <div class="notice n-warn"><span class="lab">합의 / 불일치</span><b>합의</b> — 재주문 방향. <b>불일치</b> — 수량 폭(6~12 / 12 / 보류). 세 모델 결론을 <b>평균 내 수량을 정하지 않습니다</b>. 수량은 ③에서 대표가 고릅니다.</div>
+      </div>
+    </section>
+  </div>
+
+  <div class="block">
+    <div class="block-head"><h3>젠스파크 연동 4단계</h3><span class="note">이 도구 밖에서 하는 일</span></div>
+    <div class="flow">
+      ${D.genspark.map((g) => `<div><div class="n">STEP ${esc(g.step)}</div><h4>${esc(g.title)}</h4><p>${esc(g.desc)}</p></div>`).join("")}
+    </div>
+  </div>
+
+  <div class="grid g2 block">
+    <section class="panel">
+      <div class="ph"><h3>조사 프롬프트</h3><span class="k">복사해서 사용</span></div>
+      <div class="pb">
+        <pre class="code" id="prompt-box">${esc(D.prompt)}</pre>
+        <div class="btn-row" style="margin-top:10px;justify-content:space-between">
+          <span class="tiny">실행하지 않습니다 — 외부에서 복사해 쓰는 원문입니다.</span>
+          <button class="btn ghost" data-copy="prompt-box">복사</button>
+        </div>
+      </div>
+    </section>
+    <section class="panel">
+      <div class="ph"><h3>결과 JSON 스키마</h3><span class="k">고정 형식</span></div>
+      <div class="pb">
+        <pre class="code" id="schema-box">${esc(JSON.stringify(D.schema, null, 2))}</pre>
+        <div class="btn-row" style="margin-top:10px;justify-content:space-between">
+          <span class="tiny">확인 불가는 <b>null</b> — 빈칸을 추정으로 채우지 않습니다.</span>
+          <button class="btn ghost" data-copy="schema-box">복사</button>
+        </div>
+      </div>
+    </section>
+  </div>`;
+}
+
+/* ---------- ③ ---------- */
+function matrixHtml(P) {
+  const cell = (p, key) => `<td class="num${state.planPick === p.id ? " win" : ""}">${key}</td>`;
+  const row = (label, fn) => `<tr><td>${label}</td>${P.map((p) => cell(p, fn(p))).join("")}</tr>`;
+  return `<table class="matrix" id="plan-matrix">
+          <thead>
+            <tr>
+              <th>항목</th>
+              <th>${esc(P[0].name)}
+                <div class="pick"><label><input type="radio" name="plan" value="1" ${state.planPick === 1 ? "checked" : ""}> 이 안 선택</label></div>
+              </th>
+              <th>${esc(P[1].name)} ${P[1].over ? '<span class="chip c-cond">조건부</span>' : ""}
+                <div class="pick"><label><input type="radio" name="plan" value="2" ${state.planPick === 2 ? "checked" : ""}> 이 안 선택</label></div>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>계산식</td><td class="num mono" style="font-size:11px">${esc(P[0].formula)}</td><td class="num mono" style="font-size:11px">${esc(P[1].formula)}</td></tr>
+            <tr><td>낱개수</td><td class="num qty${state.planPick === 1 ? " win" : ""}">${P[0].qty} <span class="unit">PCS</span></td><td class="num qty${state.planPick === 2 ? " win" : ""}">${P[1].qty} <span class="unit">PCS</span></td></tr>
+            ${row("금액", (p) => won(p.amount))}
+            ${row("예약 부족", (p) => p.short + "개")}
+            ${row("예약 외 잔여", (p) => p.spare + "개")}
+            ${row("예산 차이", (p) => (p.diff >= 0 ? "+" : "−") + num(Math.abs(p.diff)) + "원")}
+          </tbody>
+        </table>`;
+}
+
+function notesHtml(P) {
+  const same = P[0].qty === P[1].qty;
+  const sameNote = same
+    ? `<div class="notice n-info"><span class="lab">두 안이 같아짐</span>예산 ${won(state.budget)}에서는 두 안이 모두 <b>${P[0].qty} PCS</b>입니다. 이때 실제 결정은 “두 번째 박스를 열까, 추가 거래처를 모을까”입니다.</div>`
+    : "";
+  const condNote = `<div class="notice n-warn"><span class="lab">안 2의 조건</span>예약 ${RESERVATIONS}개를 채우려면 ${P[1].qty} PCS가 필요하고, 금액 ${won(P[1].amount)}은 예산 ${won(state.budget)}을 ${P[1].diff < 0 ? won(-P[1].diff) : "0원"} 넘습니다. 넘을 때는 <b>조건부</b>로만 표기합니다.</div>`;
+  return sameNote + condNote;
+}
+
+function screen3() {
+  const P = plans(state.budget);
+
+  return `
+  <div class="page-head">
+    <h2>대표 선택</h2>
+    <span class="stamp">SIM-001 · ${BUNDLE_QTY} PCS ${won(BUNDLE_PRICE)}</span>
+  </div>
+  <p class="lede">두 안을 같은 표에 나란히 놓습니다. 도구는 <b>추천하지 않습니다</b> — 대표가 고르고, 승인한 수량만 도매로 넘어갑니다.</p>
+
+  <div class="dilemma">
+    <p><b>지금 대표가 고민하는 상황:</b> 예약 손님은 <b>${RESERVATIONS}명</b>인데, 이 상품은 <b>${BUNDLE_QTY}개 묶음(${won(BUNDLE_PRICE)})</b>으로만 살 수 있고 현재 예산은 <b>${won(state.budget)}</b>입니다. 오른쪽 비교표에서 <b>이 안 선택</b>을 누르거나 수량을 직접 입력해 승인하세요.</p>
+  </div>
+
+  <div class="grid g2 block">
+    <section class="panel">
+      <div class="ph"><h3>입력</h3><span class="k">대표 조정</span></div>
+      <div class="pb">
+        <div class="field">
+          <label for="budget">예산 <span class="hint mono" id="budget-label">${won(state.budget)}</span></label>
+          <input type="range" id="budget" min="6000" max="18000" step="1000" value="${state.budget}" aria-describedby="budget-hint">
+          <div class="hint" id="budget-hint">6,000 ~ 18,000원 · 1,000원 단위</div>
+        </div>
+        <div class="kv" style="margin-bottom:14px">
+          <span>미배정 확정예약</span><b>${RESERVATIONS}개</b>
+          <span>주문배수</span><b>${BUNDLE_QTY} PCS</b>
+          <span>묶음가</span><b>${won(BUNDLE_PRICE)}</b>
+          <span>낱개 환산</span><b>${won(UNIT_PRICE)}</b>
+        </div>
+        <div class="field">
+          <label for="approve-qty">승인 수량 <span class="hint">${BUNDLE_QTY}의 배수</span></label>
+          <input type="number" id="approve-qty" min="0" step="${BUNDLE_QTY}" value="${state.approveInput}" inputmode="numeric">
+        </div>
+        <div class="btn-row">
+          <button class="btn accent" id="approve-btn">승인</button>
+          <button class="btn ghost" id="clear-approve">승인 취소</button>
+        </div>
+        <div id="approve-msg" role="status" aria-live="polite">${state.approveFeedback ? `<div class="notice n-ok" style="margin-top:10px"><span class="lab">승인 반영</span>${esc(state.approveFeedback)}</div>` : ""}</div>
+        <div class="notice n-rule" style="margin-top:12px"><span class="lab">원칙</span>승인 전에는 원장 G열(주문수량)이 <b>공란</b>입니다. 도구가 값을 정하지 않고, 대표가 눌러야 채워집니다.</div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="ph"><h3>두 안 비교</h3><span class="k">금액 = 낱개수 × ${won(UNIT_PRICE)}</span></div>
+      <div class="pb tight" id="plan-matrix-wrap">${matrixHtml(P)}</div>
+      <div class="pb" id="plan-notes">${notesHtml(P)}</div>
+    </section>
+  </div>
+
+  <div class="block">
+    <div class="block-head"><h3>원장 G열 상태</h3><span class="note">승인 행만 채우고 나머지는 공란</span></div>
+    <section class="panel"><div class="pb tight">
+      <table class="tbl">
+        <thead><tr><th>상품ID</th><th>품명</th><th class="num">배수·묶음가</th><th class="num">예약</th><th class="num">G열 주문수량</th><th>상태</th></tr></thead>
+        <tbody>
+          <tr>
+            <td class="id">SIM-001</td>
+            <td class="nm">${esc(HERO.name)}</td>
+            <td class="num">${BUNDLE_QTY} · ${won(BUNDLE_PRICE)}</td>
+            <td class="num">${RESERVATIONS}</td>
+            <td class="num">${state.approved === null ? '<span class="blank">공란</span>' : `<b>${state.approved}</b>`}</td>
+            <td>${state.approved === null ? chip("승인 대기", "c-plain") : chip("승인 완료", "c-reorder")}</td>
+          </tr>
+          <tr><td colspan="6" class="sub">나머지 ${D.items.length - 1}행은 원장 그대로 보존 — 이 도구는 G열 외 값을 수정하지 않습니다.</td></tr>
+        </tbody>
+      </table>
+    </div></section>
+    <div class="notice n-info"><span class="lab">화면 경계</span>이 화면에는 도매 원가와 다른 거래처 정보가 나오지 않습니다. 소매 담당자에게 필요한 값만 남깁니다.</div>
+  </div>`;
+}
+
+/* ---------- ④ ---------- */
+function screen4() {
+  const w = wholesale();
+  const rows = [
+    { p: "A", name: "거래처 A", qty: w.A, status: state.approved === null ? "미승인" : "확정", lock: true, basis: state.approved === null ? "③에서 승인하면 이 수량이 자동으로 들어옵니다 — 재입력 금지" : "③ 승인 수량 자동 참조 — 재입력 금지" },
+    { p: "B", name: "거래처 B", qty: w.B, status: "확정", basis: "1회차 12개 주문 이력 · 이번 회차 확정" },
+    { p: "C", name: "거래처 C", qty: w.C, status: "확정", basis: "1회차 6개 주문 이력 · 이번 회차 확정" },
+    { p: "D", name: "거래처 D", qty: w.D, status: w.D ? "확정" : "미응답", basis: w.D ? "이번 회차 6개 확정 반영" : "미응답 — 확정 0. 유사 인덱스 2회 재주문은 연락 우선순위 근거일 뿐" }
+  ];
+  const rowHtml = rows.map((r) => `<tr>
+    <td class="id">${r.p}</td>
+    <td class="nm">${esc(r.name)} ${r.lock ? chip("잠금", "c-lock") : ""}</td>
+    <td class="num"><b>${r.qty}</b></td>
+    <td>${r.status === "확정" ? chip("확정", "c-reorder") : r.status === "미승인" ? chip("미승인", "c-hold") : chip("미응답", "c-hold")}</td>
+    <td>${esc(r.basis)}</td>
+  </tr>`).join("");
+
+  const ledgerRows = [...state.ledger.entries()].map(([k, v]) => {
+    const [round, partner, sku, option] = k.split("|");
+    return `<tr><td class="mono" style="font-size:11px">${esc(round)}</td><td class="id">${esc(partner)}</td><td class="id">${esc(sku)}</td><td>${esc(option)}</td><td class="num"><b>${v}</b></td><td>${chip("교체 유지", "c-reorder")}</td></tr>`;
+  }).join("") || `<tr><td colspan="6" class="empty">승인된 수량이 아직 없습니다. ③에서 승인하면 이 원장에 한 행으로 남습니다.</td></tr>`;
+
+  return `
+  <div class="page-head">
+    <h2>도매 상담</h2>
+    <span class="stamp">제조사 ${W.unitSize}개 단위 · 개당 ${num(W.unitCost)}원</span>
+  </div>
+  <p class="lede"><b>여기서부터는 도매상 입장입니다.</b> 방금 ③에서 대표 A가 승인한 수량에 다른 거래처(B 12개 · C 6개) 확정 주문을 더해, 제조사 <b>30개 1박스</b> 단위로 몇 박스를 발주할지 자동 계산합니다.</p>
+
+  <div class="flow block">
+    <div><div class="n">확정 합계</div><h4 style="font-size:22px">${w.total}<span class="unit">개</span></h4><p>A ${w.A} + B 12 + C 6 + D ${w.D}</p></div>
+    <div><div class="n">제조사 박스</div><h4 style="font-size:22px">${w.boxes}<span class="unit">박스</span></h4><p class="mono">ROUNDUP(${w.total} ÷ ${W.unitSize})</p></div>
+    <div><div class="n">매입액</div><h4 style="font-size:22px">${won(w.purchase)}</h4><p class="mono">${w.boxes} × ${W.unitSize} × ${num(W.unitCost)}</p></div>
+    <div><div class="n">잔여 수량</div><h4 style="font-size:22px">${w.leftover}<span class="unit">개</span></h4><p>${won(w.leftoverCost)} · 손실이 아닌 보유 재고</p></div>
+  </div>
+
+  <div class="grid g2 block">
+    <section class="panel">
+      <div class="ph"><h3>거래처 응답 상태</h3><span class="k">확정만 집계</span></div>
+      <div class="pb tight">
+        <table class="tbl">
+          <thead><tr><th>거래처</th><th>이름</th><th class="num">확정 수량</th><th>구분</th><th>근거</th></tr></thead>
+          <tbody>${rowHtml}</tbody>
+          <tfoot><tr><th colspan="2">확정 합계</th><th class="num">${w.total}</th><th colspan="2">잔여 ${w.leftover}개 · ${won(w.leftoverCost)}</th></tr></tfoot>
+        </table>
+      </div>
+      <div class="pb">
+        <div class="btn-row">
+          <button class="btn ghost" id="d-confirm">D ${state.dProposal}개 확정 반영</button>
+          <button class="btn ghost" id="d-reset">D 확정 취소</button>
+        </div>
+        <div class="tiny" style="margin-top:8px">D의 제안 ${state.dProposal}개는 <b>초안에만</b> 있습니다. 응답이 오면 확정으로 옮겨 집계합니다.</div>
+        <table class="tbl" style="margin-top:12px">
+          <thead><tr><th>응답 구분</th><th>거래처</th><th>집계</th></tr></thead>
+          <tbody>
+            <tr><td>${chip("확정", "c-reorder")}</td><td>${state.approved === null ? "B · C" : "A · B · C"}${w.D ? " · D" : ""}</td><td>확정 합계에 포함</td></tr>
+            <tr><td>${chip("의견", "c-plain")}</td><td>없음</td><td>집계하지 않음</td></tr>
+            <tr><td>${chip("제안", "c-trial")}</td><td>D ${state.dProposal}개 (초안)</td><td>집계하지 않음 · ⑤ 문서 4에만</td></tr>
+            <tr><td>${chip("미응답", "c-hold")}</td><td>${w.D ? "없음" : "D"}</td><td>확정 0으로 계산</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="ph"><h3>제조사 발주 계산</h3><span class="k">30개 · 700원</span></div>
+      <div class="pb">
+        <div class="kv">
+          <span>제조사 출고 단위</span><b>${W.unitSize}개</b>
+          <span>개당 매입 원가</span><b>${num(W.unitCost)}원</b>
+          <span>박스 수</span><b>ROUNDUP(${w.total} ÷ ${W.unitSize}) = ${w.boxes}</b>
+          <span>매입액</span><b>${won(w.purchase)}</b>
+          <span>잔여 수량</span><b>${w.leftover}개</b>
+          <span>잔여 원가</span><b>${won(w.leftoverCost)}</b>
+        </div>
+        <div class="notice n-warn"><span class="lab">단위 혼동 금지</span>소매는 <b>${BUNDLE_QTY}개 · ${won(BUNDLE_PRICE)}</b>, 유리달 세트는 <b>7개 · 13,000원</b>, 제조사는 <b>${W.unitSize}개 · 개당 ${num(W.unitCost)}원</b>입니다. 이 화면의 박스 계산은 제조사 기준입니다.</div>
+      </div>
+    </section>
+  </div>
+
+  <div class="block">
+    <div class="block-head"><h3>회차 원장</h3><span class="note">같은 회차·거래처·상품·옵션이면 행을 추가하지 않고 교체</span></div>
+    <section class="panel"><div class="pb tight">
+      <table class="tbl">
+        <thead><tr><th>회차</th><th>거래처</th><th>상품</th><th>옵션</th><th class="num">수량</th><th>처리</th></tr></thead>
+        <tbody>${ledgerRows}</tbody>
+      </table>
+    </div></section>
+    <div class="tiny" style="margin-top:8px">키 = 회차 | 거래처 | 상품 | 옵션. 같은 키로 다시 승인하면 기존 수량이 <b>교체</b>됩니다.</div>
+    <div class="notice n-info"><span class="lab">화면 경계</span>이 화면에는 POS 원장·예약자 정보가 나오지 않습니다. 도매 담당자에게 필요한 확정 수량만 표시합니다.</div>
+  </div>`;
+}
+
+/* ---------- ⑤ ---------- */
+function screen5() {
+  const w = wholesale();
+  const chosen = state.approved;
+  const P = plans(state.budget);
+  const chosenPlan = chosen === null ? null : P.find((p) => p.qty === chosen) || null;
+  const CONF = D.sim.axes.reduce((a, x) => a + x.weight * x.score, 0);
+  const mix = D.sim.axes.reduce((a, x) => { a[x.state] = (a[x.state] || 0) + 1; return a; }, {});
+  const stateMix = ["확인", "부분", "반대", "미확인"].filter((k) => mix[k]).map((k) => `${k} ${mix[k]}`).join(" · ");
+  const offerQty = Math.min(state.dProposal, w.leftover);
+  const proposal = w.D
+    ? "제안 대상 없음 — D가 이미 이번 회차에 확정했습니다."
+    : w.leftover === 0
+      ? "제안 대상 없음 — 이번 회차 잔여가 0개입니다(박스가 꽉 찼습니다)."
+      : `${w.leftover}개 잔여가 있습니다. 필요하시면 ${offerQty}개까지 이번 회차 단가로 함께 담을 수 있습니다. (전송하지 않은 초안)`;
+
+  return `
+  <div class="page-head">
+    <h2>산출물</h2>
+    <span class="stamp">승인값 1개를 네 문서가 공유</span>
+  </div>
+  <p class="lede">승인 전에는 G열이 공란으로 남습니다. 인쇄하면 화면 그대로 A4로 출력됩니다.</p>
+  <div class="btn-row no-print" style="margin:14px 0 18px">
+    <button class="btn accent" id="print-btn">인쇄 · PDF 저장</button>
+    <span class="tiny">문서별로 페이지가 나뉘고 표는 중간에서 잘리지 않습니다.</span>
+  </div>
+
+  <article class="doc">
+    <header>
+      <div>
+        <h3>대표용 매입 진단서</h3>
+        <div class="tiny">${esc(D.meta.round)} · ${esc(D.customer.store)} · ${esc(D.customer.owner)}</div>
+      </div>
+      <div class="docno">문서 1 / 4<br>${esc(D.meta.generated)}</div>
+    </header>
+    <div class="dbody">
+      <div class="grid g2">
+        <div class="kv">
+          <span>목표 예산</span><b>${won(state.budget)}</b>
+          <span>미배정 확정예약</span><b>${RESERVATIONS}개</b>
+          <span>근거의 두께</span><b>신뢰도 ${CONF.toFixed(0)}% (${stateMix})</b>
+          <span>비교한 두 안</span><b>${P[0].qty} PCS / ${P[1].qty} PCS</b>
+          <span>대표가 고른 안</span><b>${chosen === null ? '<span class="blank">미승인</span>' : chosenPlan ? esc(chosenPlan.name) + " · " + chosen + " PCS" : chosen + " PCS (직접 입력)"}</b>
+        </div>
+        <div class="kv">
+          <span>미확인 조건</span><b>입고일 미확인 · 외부 수요 신호 미확인 · DEMO-X 정정 대기</b>
+          <span>다음 점검일</span><b>입고 확정 후 7일 (입고 희망일 ${esc(T.arrivalDate)} 미확인)</b>
+          <span>도매 확정</span><b>${w.total}개 · ${w.boxes}박스 · ${won(w.purchase)}</b>
+          <span>잔여</span><b>${w.leftover}개 · ${won(w.leftoverCost)}</b>
+          <span>결정 주체</span><b>대표 A</b>
+        </div>
+      </div>
+    </div>
+    <div class="sign"><span>작성 · 매입 컨설턴트</span><span>확인 · 대표 A (서명) ______________</span></div>
+  </article>
+
+  <article class="doc">
+    <header>
+      <div>
+        <h3>직원용 소매 발주서 사본</h3>
+        <div class="tiny">승인 행만 G열에 반영 · 나머지 행 공란 보존</div>
+      </div>
+      <div class="docno">문서 2 / 4<br>${esc(D.meta.round)}</div>
+    </header>
+    <table class="tbl">
+      <thead><tr><th>상품ID</th><th>품명</th><th class="num">배수·묶음가</th><th class="num">예약</th><th class="num">G열 주문수량</th><th>비고</th></tr></thead>
+      <tbody>
+        <tr>
+          <td class="id">SIM-001</td>
+          <td class="nm">${esc(HERO.name)}</td>
+          <td class="num">${BUNDLE_QTY} · ${won(BUNDLE_PRICE)}</td>
+          <td class="num">${RESERVATIONS}</td>
+          <td class="num">${chosen === null ? '<span class="blank">공란</span>' : `<b>${chosen}</b>`}</td>
+          <td>${chosen === null ? "대표 승인 대기" : "승인 완료 · " + won(chosen * UNIT_PRICE)}</td>
+        </tr>
+        ${D.items.filter((i) => i.id !== "SIM-001").slice(0, 4).map((i) => `<tr><td class="id">${esc(i.id)}</td><td>${esc(i.name)}</td><td class="num">${i.bundleQty} · ${won(i.bundlePrice)}</td><td class="num">${i.res}</td><td class="num"><span class="blank">공란</span></td><td>${esc(classify(i))} · 미승인</td></tr>`).join("")}
+        <tr><td colspan="6" class="sub">… 외 ${D.items.length - 5}행 원장 그대로 보존(공란 유지).</td></tr>
+      </tbody>
+    </table>
+  </article>
+
+  <article class="doc">
+    <header>
+      <div>
+        <h3>제조사 발주 초안</h3>
+        <div class="tiny">${esc(D.meta.round)} · ${W.unitSize}개 단위 · 개당 ${num(W.unitCost)}원</div>
+      </div>
+      <div class="docno">문서 3 / 4<br>납기 미확인</div>
+    </header>
+    <table class="tbl">
+      <thead><tr><th>품목</th><th>회차</th><th class="num">확정 수요</th><th class="num">박스</th><th class="num">매입액</th><th class="num">잔여</th><th>납기</th></tr></thead>
+      <tbody><tr>
+        <td class="nm">SIM-001 ${esc(HERO.name)}</td>
+        <td>${esc(D.meta.round)}</td>
+        <td class="num">${w.total}</td>
+        <td class="num">${w.boxes}</td>
+        <td class="num">${won(w.purchase)}</td>
+        <td class="num">${w.leftover} (${won(w.leftoverCost)})</td>
+        <td>${chip("미확인", "c-check")}</td>
+      </tr></tbody>
+    </table>
+    <div class="tiny" style="margin-top:8px">A ${w.A} · B 12 · C 6 · D ${w.D} → ROUNDUP(${w.total} ÷ ${W.unitSize}) = ${w.boxes}박스</div>
+  </article>
+
+  <article class="doc">
+    <header>
+      <div>
+        <h3>D에게 보낼 제안 문구 초안</h3>
+        <div class="tiny">전송하지 않음 · 잔여 수량 참조</div>
+      </div>
+      <div class="docno">문서 4 / 4<br>초안</div>
+    </header>
+    <p class="proposal">${esc(proposal)}</p>
+    <div class="tiny" style="margin-top:8px">D가 확정하면 이 문구는 “제안 대상 없음”으로 바뀌고 박스 수가 즉시 다시 계산됩니다.</div>
+  </article>`;
+}
+
+/* ---------- render ---------- */
+function render() {
+  document.querySelectorAll(".screen").forEach((el, i) => el.classList.toggle("active", i === state.screen));
+  document.querySelectorAll("nav.steps button").forEach((b) => b.setAttribute("aria-current", String(Number(b.dataset.screen) === state.screen)));
+  document.getElementById("screen-0").innerHTML = screen0();
+  document.getElementById("screen-1").innerHTML = screen1() + pager(1);
+  document.getElementById("screen-2").innerHTML = screen2() + pager(2);
+  document.getElementById("screen-3").innerHTML = screen3() + pager(3);
+  document.getElementById("screen-4").innerHTML = screen4() + pager(4);
+  document.getElementById("screen-5").innerHTML = screen5() + pager(5);
+  document.querySelectorAll(".demo button").forEach((b) => b.classList.toggle("active", b.dataset.demo === state.activeDemo));
+  renderTabs();
+  document.getElementById("foot-state").textContent =
+    `${D.meta.round} · 승인 ${state.approved === null ? "미승인" : state.approved + " PCS"} · 도매 확정 ${wholesale().total}개 · ${wholesale().boxes}박스`;
+}
+
+/* ---------- events ---------- */
+document.addEventListener("click", (e) => {
+  const t = e.target.closest("[data-screen],[data-filter],[data-copy],[data-demo],#approve-btn,#clear-approve,#d-confirm,#d-reset,#print-btn");
+  if (!t) return;
+
+  if (t.dataset.screen !== undefined) {
+    state.screen = Number(t.dataset.screen);
+    render();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    return;
+  }
+  if (t.dataset.filter) { state.filter = t.dataset.filter; render(); return; }
+  if (t.dataset.copy) { const src = document.getElementById(t.dataset.copy); copyText(src.textContent, t); return; }
+
+  if (t.dataset.demo) {
+    const n = t.dataset.demo;
+    state.activeDemo = n;
+    if (n === "1") { state.budget = 10000; approve(6); state.dConfirmed = 0; state.ledger.delete(ledgerKey("D", "SIM-001", "옵션 없음")); state.planPick = 1; logEvent("시연 1 · 소매→도매 재현"); }
+    if (n === "2") { state.budget = 12000; approve(12); state.dConfirmed = 0; state.ledger.delete(ledgerKey("D", "SIM-001", "옵션 없음")); state.planPick = null; logEvent("시연 2 · 예산 변경 재현"); }
+    if (n === "3") { state.budget = 10000; approve(6); state.dConfirmed = 0; state.ledger.delete(ledgerKey("D", "SIM-001", "옵션 없음")); state.planPick = 1; logEvent("시연 3 · A 6 복원, D 제안은 초안에만"); }
+    state.screen = 4;
+    render();
+    return;
+  }
+  if (t.id === "approve-btn") {
+    const v = Number(document.getElementById("approve-qty").value);
+    const errs = validateApproval(v);
+    const box = document.getElementById("approve-msg");
+    if (errs.length) {
+      state.approveFeedback = null;
+      box.innerHTML = errs.map((x) => `<div class="notice n-warn" style="margin-top:10px"><span class="lab">${esc(x.t)}</span>${esc(x.d)}</div>`).join("");
+      return;
+    }
+    state.activeDemo = null;
+    approve(v);
+    render();
+    return;
+  }
+  if (t.id === "clear-approve") {
+    state.approved = null;
+    state.activeDemo = null;
+    state.approveFeedback = null;
+    state.ledger.delete(ledgerKey("A", "SIM-001", "옵션 없음"));
+    logEvent("승인 취소 — G열 공란 복원");
+    render();
+    return;
+  }
+  if (t.id === "d-confirm") { state.dConfirmed = state.dProposal; state.ledger.set(ledgerKey("D", "SIM-001", "옵션 없음"), state.dProposal); logEvent(`D ${state.dProposal}개 확정 반영`); render(); return; }
+  if (t.id === "d-reset") { state.dConfirmed = 0; state.ledger.delete(ledgerKey("D", "SIM-001", "옵션 없음")); logEvent("D 확정 취소(미응답 복원)"); render(); return; }
+  if (t.id === "print-btn") { print(); return; }
+});
+
+document.addEventListener("input", (e) => {
+  if (e.target.id === "budget") {
+    state.budget = Number(e.target.value);
+    const P = plans(state.budget);
+    const label = document.getElementById("budget-label");
+    if (label) label.textContent = won(state.budget);
+    const m = document.getElementById("plan-matrix");
+    if (m) m.outerHTML = matrixHtml(P);
+    const n = document.getElementById("plan-notes");
+    if (n) n.innerHTML = notesHtml(P);
+    renderRail();
+    return;
+  }
+  if (e.target.id === "approve-qty") { state.approveInput = Number(e.target.value); return; }
+  if (e.target.name === "plan" && e.target.checked) {
+    state.planPick = Number(e.target.value);
+    state.approveInput = plans(state.budget)[state.planPick - 1].qty;
+    render();
+  }
+});
+
+document.addEventListener("keydown", (e) => {
+  if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+  const tab = e.target.closest("nav.steps button");
+  if (!tab) return;
+  e.preventDefault();
+  const next = (state.screen + (e.key === "ArrowRight" ? 1 : SCREENS.length - 1)) % SCREENS.length;
+  state.screen = next;
+  render();
+  const btn = document.getElementById("tab-" + next);
+  if (btn) btn.focus();
+});
+
+render();
+</script>
+</body>
+</html>
